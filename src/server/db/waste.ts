@@ -137,3 +137,40 @@ export function getWasteStats(): WasteStats {
     recentLogs
   };
 }
+
+export function getWasteLogById(id: number): WasteLog | null {
+  const db = getDatabase();
+  const stmt = db.prepare('SELECT * FROM waste_logs WHERE id = ?');
+  const row = stmt.get(id);
+  return row ? (row as unknown as WasteLog) : null;
+}
+
+export function updateWasteLog(id: number, data: Partial<CreateWasteLogInput>): WasteLog | null {
+  const db = getDatabase();
+  const existing = getWasteLogById(id);
+  if (!existing) return null;
+
+  const name = data.name !== undefined ? data.name.trim() : existing.name;
+  const category = data.category !== undefined ? data.category : existing.category;
+  const location = data.location !== undefined ? data.location : existing.location;
+  const quantity = data.quantity !== undefined ? data.quantity : existing.quantity;
+  const unit = data.unit !== undefined ? data.unit : existing.unit;
+  const action = data.action !== undefined ? data.action : existing.action;
+  const reason = data.reason !== undefined ? data.reason : existing.reason;
+
+  const stmt = db.prepare(`
+    UPDATE waste_logs
+    SET name = ?, category = ?, location = ?, quantity = ?, unit = ?, action = ?, reason = ?
+    WHERE id = ?
+  `);
+  stmt.run(name, category, location, quantity, unit, action, reason, id);
+
+  return getWasteLogById(id);
+}
+
+export function deleteWasteLog(id: number): boolean {
+  const db = getDatabase();
+  const stmt = db.prepare('DELETE FROM waste_logs WHERE id = ?');
+  const result = stmt.run(id);
+  return result.changes > 0;
+}

@@ -1,5 +1,12 @@
 import { Router, Request, Response } from 'express';
-import { createWasteLog, getWasteLogs, getWasteStats } from '../db/waste.js';
+import {
+  createWasteLog,
+  getWasteLogs,
+  getWasteStats,
+  getWasteLogById,
+  updateWasteLog,
+  deleteWasteLog
+} from '../db/waste.js';
 
 export const wasteRouter = Router();
 
@@ -16,6 +23,21 @@ wasteRouter.get('/', (req: Request, res: Response) => {
 wasteRouter.get('/stats', (_req: Request, res: Response) => {
   const stats = getWasteStats();
   res.json(stats);
+});
+
+// GET /api/waste/:id
+wasteRouter.get('/:id', (req: Request, res: Response) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) {
+    res.status(400).json({ error: 'Invalid ID' });
+    return;
+  }
+  const log = getWasteLogById(id);
+  if (!log) {
+    res.status(404).json({ error: 'Waste log not found' });
+    return;
+  }
+  res.json(log);
 });
 
 // POST /api/waste
@@ -44,4 +66,55 @@ wasteRouter.post('/', (req: Request, res: Response) => {
   });
 
   res.status(201).json(log);
+});
+
+// PUT /api/waste/:id
+wasteRouter.put('/:id', (req: Request, res: Response) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) {
+    res.status(400).json({ error: 'Invalid ID' });
+    return;
+  }
+
+  const existing = getWasteLogById(id);
+  if (!existing) {
+    res.status(404).json({ error: 'Waste log not found' });
+    return;
+  }
+
+  const { name, category, location, quantity, unit, action, reason } = req.body;
+
+  if (action !== undefined && action !== 'consumed' && action !== 'wasted') {
+    res.status(400).json({ error: "Action must be either 'consumed' or 'wasted'" });
+    return;
+  }
+
+  const updated = updateWasteLog(id, {
+    name,
+    category,
+    location,
+    quantity: quantity !== undefined ? (typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1) : undefined,
+    unit,
+    action,
+    reason
+  });
+
+  res.json(updated);
+});
+
+// DELETE /api/waste/:id
+wasteRouter.delete('/:id', (req: Request, res: Response) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) {
+    res.status(400).json({ error: 'Invalid ID' });
+    return;
+  }
+
+  const deleted = deleteWasteLog(id);
+  if (!deleted) {
+    res.status(404).json({ error: 'Waste log not found' });
+    return;
+  }
+
+  res.json({ success: true, id });
 });

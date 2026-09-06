@@ -119,4 +119,54 @@ describe('Food Waste & Consumption Tracking', () => {
     expect(statsRes.body.wastedCount).toBe(0);
     expect(statsRes.body.savedRate).toBe(100);
   });
+
+  it('PUT /api/waste/:id updates a waste log and recalculates stats', async () => {
+    const postRes = await request(app).post('/api/waste').send({
+      name: 'Tomatoes',
+      quantity: 3,
+      unit: 'pcs',
+      action: 'wasted',
+      reason: 'Expired'
+    });
+    const logId = postRes.body.id;
+
+    // Update to consumed
+    const putRes = await request(app)
+      .put(`/api/waste/${logId}`)
+      .send({
+        quantity: 2,
+        action: 'consumed',
+        reason: 'Salad'
+      });
+
+    expect(putRes.status).toBe(200);
+    expect(putRes.body.quantity).toBe(2);
+    expect(putRes.body.action).toBe('consumed');
+    expect(putRes.body.reason).toBe('Salad');
+
+    const statsRes = await request(app).get('/api/waste/stats');
+    expect(statsRes.body.wastedCount).toBe(0);
+    expect(statsRes.body.consumedCount).toBe(1);
+  });
+
+  it('DELETE /api/waste/:id deletes a waste log and removes from stats', async () => {
+    const postRes = await request(app).post('/api/waste').send({
+      name: 'Milk',
+      quantity: 1,
+      unit: 'l',
+      action: 'wasted',
+      reason: 'Spoiled'
+    });
+    const logId = postRes.body.id;
+
+    const delRes = await request(app).delete(`/api/waste/${logId}`);
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.success).toBe(true);
+
+    const statsRes = await request(app).get('/api/waste/stats');
+    expect(statsRes.body.totalLogged).toBe(0);
+
+    const delAgainRes = await request(app).delete(`/api/waste/${logId}`);
+    expect(delAgainRes.status).toBe(404);
+  });
 });
