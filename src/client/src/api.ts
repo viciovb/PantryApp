@@ -255,3 +255,27 @@ export async function getWasteStats(): Promise<WasteStats> {
   return res.json();
 }
 
+export async function updateWasteLog(id: number, input: Partial<CreateWasteLogInput>): Promise<WasteLog> {
+  const res = await fetch(`${API_BASE}/waste/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  });
+  if (!res.ok) {
+    const data = await res.json();
+    throw new Error(data.error || 'Failed to update waste log');
+  }
+  return res.json();
+}
+
+export async function deleteWasteLog(id: number): Promise<{ success: boolean; id: number }> {
+  const res = await fetch(`${API_BASE}/waste/${id}`, {
+    method: 'DELETE'
+  });
+  if (!res.ok) {
+    const data = await res.json();
+    throw new Error(data.error || 'Failed to delete waste log');
+  }
+  return res.json();
+}
+

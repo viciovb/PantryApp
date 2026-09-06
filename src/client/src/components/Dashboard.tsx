@@ -16,6 +16,8 @@ interface DashboardProps {
   onCookWithItem: (item?: PantryItem) => void;
   onOpenAddModal: () => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
+  onEditWasteLog?: (log: WasteLog) => void;
+  onDeleteWasteLog?: (id: number) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -27,7 +29,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onDeleteItem,
   onCookWithItem,
   onOpenAddModal,
-  onLogWasteOrConsumption
+  onLogWasteOrConsumption,
+  onEditWasteLog,
+  onDeleteWasteLog
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
@@ -140,7 +144,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* Food Waste & Consumption Impact Widget */}
-      <WasteStatsWidget stats={wasteStats || null} />
+      <WasteStatsWidget
+        stats={wasteStats || null}
+        onEditLog={onEditWasteLog}
+        onDeleteLog={onDeleteWasteLog}
+      />
 
       {/* Priority Section 1: Expiring Soon */}
       {expiringItems.length > 0 && (

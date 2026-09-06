@@ -8,6 +8,7 @@ import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { SettingsView } from './components/SettingsView.js';
 import { WasteLogModal } from './components/WasteLogModal.js';
+import { EditWasteLogModal } from './components/EditWasteLogModal.js';
 import {
   PantryItem,
   CreateItemInput,
@@ -15,7 +16,8 @@ import {
   ShoppingItem,
   CreateShoppingItemInput,
   WasteStats,
-  CreateWasteLogInput
+  CreateWasteLogInput,
+  WasteLog
 } from './types.js';
 import {
   fetchItems,
@@ -33,7 +35,9 @@ import {
   autoGenerateShoppingList,
   restockShoppingItemToPantry,
   logWaste,
-  getWasteStats
+  getWasteStats,
+  updateWasteLog,
+  deleteWasteLog
 } from './api.js';
 import { getInitialTheme, applyTheme, Theme } from './utils/theme.js';
 
@@ -65,6 +69,8 @@ export default function App() {
   const [wasteStats, setWasteStats] = useState<WasteStats | null>(null);
   const [wasteModalItem, setWasteModalItem] = useState<PantryItem | null>(null);
   const [isWasteModalOpen, setIsWasteModalOpen] = useState(false);
+  const [editingWasteLog, setEditingWasteLog] = useState<WasteLog | null>(null);
+  const [isEditWasteModalOpen, setIsEditWasteModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -110,6 +116,34 @@ export default function App() {
       setItems(prev => prev.filter(i => i.id !== wasteModalItem.id));
     } catch (err) {
       console.error('Failed to process waste/consumption:', err);
+    }
+  };
+
+  const handleOpenEditWasteLog = (log: WasteLog) => {
+    setEditingWasteLog(log);
+    setIsEditWasteModalOpen(true);
+  };
+
+  const handleSaveEditedWasteLog = async (
+    id: number,
+    data: { name: string; quantity: number; unit: string; action: 'consumed' | 'wasted'; reason: string | null }
+  ) => {
+    try {
+      await updateWasteLog(id, data);
+      const refreshed = await getWasteStats();
+      setWasteStats(refreshed);
+    } catch (err) {
+      console.error('Failed to update waste log:', err);
+    }
+  };
+
+  const handleDeleteWasteLog = async (id: number) => {
+    try {
+      await deleteWasteLog(id);
+      const refreshed = await getWasteStats();
+      setWasteStats(refreshed);
+    } catch (err) {
+      console.error('Failed to delete waste log:', err);
     }
   };
 
@@ -332,6 +366,8 @@ export default function App() {
               setIsItemModalOpen(true);
             }}
             onLogWasteOrConsumption={handleOpenWasteModal}
+            onEditWasteLog={handleOpenEditWasteLog}
+            onDeleteWasteLog={handleDeleteWasteLog}
           />
         )}
 
@@ -415,6 +451,17 @@ export default function App() {
           setWasteModalItem(null);
         }}
         onConfirm={handleConfirmWaste}
+      />
+
+      {/* Edit Waste Log Modal */}
+      <EditWasteLogModal
+        isOpen={isEditWasteModalOpen}
+        log={editingWasteLog}
+        onClose={() => {
+          setIsEditWasteModalOpen(false);
+          setEditingWasteLog(null);
+        }}
+        onSave={handleSaveEditedWasteLog}
       />
     </div>
   );

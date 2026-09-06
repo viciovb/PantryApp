@@ -1,13 +1,19 @@
 import React from 'react';
-import { Leaf, Utensils, Trash2, TrendingUp, AlertOctagon, Check } from 'lucide-react';
-import { WasteStats } from '../types.js';
+import { Leaf, Utensils, Trash2, TrendingUp, AlertOctagon, Check, Pencil } from 'lucide-react';
+import { WasteStats, WasteLog } from '../types.js';
 
 interface WasteStatsWidgetProps {
   stats: WasteStats | null;
   onRefresh?: () => void;
+  onEditLog?: (log: WasteLog) => void;
+  onDeleteLog?: (id: number) => void;
 }
 
-export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({ stats }) => {
+export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
+  stats,
+  onEditLog,
+  onDeleteLog
+}) => {
   if (!stats) return null;
 
   const { totalLogged, consumedCount, wastedCount, savedRate, wasteRate, reasonsBreakdown, recentLogs } = stats;
@@ -144,15 +150,46 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({ stats }) => 
                           ({log.quantity} {log.unit})
                         </span>
                       </div>
-                      <span
-                        className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md shrink-0 ${
-                          log.action === 'consumed'
-                            ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
-                            : 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60'
-                        }`}
-                      >
-                        {log.action === 'consumed' ? 'Consumato' : log.reason || 'Spreco'}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md ${
+                            log.action === 'consumed'
+                              ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
+                              : 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60'
+                          }`}
+                        >
+                          {log.action === 'consumed' ? 'Consumato' : log.reason || 'Spreco'}
+                        </span>
+                        {onEditLog && (
+                          <button
+                            type="button"
+                            onClick={() => onEditLog(log)}
+                            aria-label="Edit entry"
+                            title="Edit entry"
+                            className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 rounded-md transition-colors"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        )}
+                        {onDeleteLog && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Delete activity log for "${log.name}"?`)
+                                : true;
+                              if (confirmed) {
+                                onDeleteLog(log.id);
+                              }
+                            }}
+                            aria-label="Delete entry"
+                            title="Delete entry"
+                            className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-700/60 rounded-md transition-colors"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
