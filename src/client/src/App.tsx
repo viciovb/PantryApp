@@ -4,8 +4,9 @@ import { Dashboard } from './components/Dashboard.js';
 import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
+import { SettingsView } from './components/SettingsView.js';
 import { PantryItem, CreateItemInput } from './types.js';
-import { fetchItems, fetchSettings, createItem, updateItem, deleteItem, lookupBarcode } from './api.js';
+import { fetchItems, fetchSettings, createItem, updateItem, deleteItem, lookupBarcode, updateSettings } from './api.js';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
@@ -217,10 +218,14 @@ export default function App() {
         )}
 
         {currentTab === 'settings' && (
-          <div className="space-y-6">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Settings & Backup</h1>
-            <p className="text-slate-600">Configure thresholds, API keys, and manage JSON backups.</p>
-          </div>
+          <SettingsView
+            settings={settings}
+            onSaveSettings={async (newSettings) => {
+              const updated = await updateSettings(newSettings);
+              setSettings(updated as Record<string, string>);
+            }}
+            onRestoreComplete={loadData}
+          />
         )}
       </main>
 

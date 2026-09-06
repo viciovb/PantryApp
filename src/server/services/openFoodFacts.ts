@@ -92,8 +92,8 @@ export async function lookupBarcode(barcode: string): Promise<ProductLookupResul
       return fallback;
     }
 
-    const data = await response.json();
-    if (data.status !== 1 || !data.product) {
+    const data = (await response.json()) as any;
+    if (!data || data.status !== 1 || !data.product) {
       return fallback;
     }
 

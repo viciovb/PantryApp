@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  pantry-hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pantry-hub
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - HOST=0.0.0.0
+      - DATABASE_PATH=/app/data/pantry.db
+    volumes:
+      - ./data:/app/data

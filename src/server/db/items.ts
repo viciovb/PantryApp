@@ -66,7 +66,7 @@ export function createItem(input: CreateItemInput): PantryItem {
 export function getItemById(id: number): PantryItem | null {
   const db = getDatabase();
   const stmt = db.prepare('SELECT * FROM items WHERE id = ?');
-  const row = stmt.get(id) as PantryItem | undefined;
+  const row = stmt.get(id) as unknown as PantryItem | undefined;
   return row ?? null;
 }
 
@@ -79,11 +79,11 @@ export function getItems(options?: { search?: string }): PantryItem[] {
       WHERE name LIKE ? OR brand LIKE ? OR category LIKE ? OR barcode LIKE ?
       ORDER BY updated_at DESC
     `);
-    return stmt.all(term, term, term, term) as PantryItem[];
+    return stmt.all(term, term, term, term) as unknown as PantryItem[];
   }
 
   const stmt = db.prepare('SELECT * FROM items ORDER BY updated_at DESC');
-  return stmt.all() as PantryItem[];
+  return stmt.all() as unknown as PantryItem[];
 }
 
 export function updateItem(id: number, input: UpdateItemInput): PantryItem | null {
@@ -160,7 +160,7 @@ export function getExpiringItems(daysAhead = 2): PantryItem[] {
     ORDER BY expiry_date ASC
   `);
 
-  return stmt.all(targetDate) as PantryItem[];
+  return stmt.all(targetDate) as unknown as PantryItem[];
 }
 
 export function getLowStockItems(): PantryItem[] {
@@ -173,5 +173,5 @@ export function getLowStockItems(): PantryItem[] {
     ORDER BY quantity ASC
   `);
 
-  return stmt.all(defaultThreshold) as PantryItem[];
+  return stmt.all(defaultThreshold) as unknown as PantryItem[];
 }
