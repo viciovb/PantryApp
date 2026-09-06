@@ -6,7 +6,16 @@ export default defineConfig({
   root: 'src/client',
   build: {
     outDir: '../../dist/client',
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          scanner: ['@zxing/library'],
+          icons: ['lucide-react']
+        }
+      }
+    }
   },
   server: {
     port: 5173,
