@@ -1,22 +1,145 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
+    <!-- Background Rich Emerald / Teal Gradient -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#059669" />
-      <stop offset="100%" stop-color="#0d9488" />
+      <stop offset="0%" stop-color="#022c22" />
+      <stop offset="35%" stop-color="#065f46" />
+      <stop offset="70%" stop-color="#0d9488" />
+      <stop offset="100%" stop-color="#0e7490" />
     </linearGradient>
-    <linearGradient id="jarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#e2e8f0" />
+
+    <!-- Top Ambient Glow -->
+    <radialGradient id="topGlow" cx="50%" cy="0%" r="75%">
+      <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.25" />
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Cabinet Glass / Card Gradient -->
+    <linearGradient id="cabinetGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#f1f5f9" stop-opacity="0.92" />
     </linearGradient>
+
+    <!-- Warm Amber Accent -->
+    <linearGradient id="amberCap" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+
+    <!-- Emerald Detail Gradient -->
+    <linearGradient id="emeraldDetail" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+
+    <!-- Soft Depth Shadow -->
+    <filter id="softShadow" x="-15%" y="-10%" width="130%" height="135%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#011b15" flood-opacity="0.45" />
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#011b15" flood-opacity="0.25" />
+    </filter>
+
+    <filter id="innerGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.1" />
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
-  <!-- Jar Lid -->
-  <rect x="180" y="110" width="152" height="36" rx="10" fill="#f8fafc" />
-  <rect x="200" y="146" width="112" height="20" rx="4" fill="#cbd5e1" />
-  <!-- Jar Body -->
-  <path d="M 156 170 C 156 170 140 190 140 230 L 140 380 C 140 410 165 430 195 430 L 317 430 C 347 430 372 410 372 380 L 372 230 C 372 190 356 170 356 170 Z" fill="url(#jarGrad)" />
-  <!-- Jar Label -->
-  <rect x="168" y="240" width="176" height="110" rx="16" fill="#047857" />
-  <!-- Heart / Leaf icon on label -->
-  <path d="M256 265 C 240 250, 210 260, 210 285 C 210 310, 240 325, 256 340 C 272 325, 302 310, 302 285 C 302 260, 272 250, 256 265 Z" fill="#ecfdf5" />
+
+  <!-- Full bleed background for iOS squircle compatibility -->
+  <rect width="512" height="512" fill="url(#bgGrad)" />
+  <rect width="512" height="512" fill="url(#topGlow)" />
+
+  <!-- Main Modern Pantry Arch Cabinet with Soft Depth Shadow -->
+  <g filter="url(#softShadow)">
+    <!-- Outer Cabinet Arch -->
+    <path d="M 148 420 
+             L 148 200 
+             C 148 135 196 90 256 90 
+             C 316 90 364 135 364 200 
+             L 364 420 
+             C 364 426 359 430 352 430 
+             L 160 430 
+             C 153 430 148 426 148 420 Z" 
+          fill="url(#cabinetGrad)" />
+
+    <!-- Cabinet Inner Arch Inset (Depth) -->
+    <path d="M 166 414 
+             L 166 204 
+             C 166 148 206 108 256 108 
+             C 306 108 346 148 346 204 
+             L 346 414 Z" 
+          fill="#f8fafc" opacity="0.95" />
+
+    <!-- Shelves -->
+    <!-- Middle Shelf Divider -->
+    <rect x="166" y="272" width="180" height="10" rx="3" fill="#e2e8f0" />
+    <!-- Bottom Shelf Base -->
+    <rect x="156" y="416" width="200" height="10" rx="4" fill="#cbd5e1" />
+
+    <!-- Upper Shelf Items -->
+    <!-- Left: Sleek Honey/Preserve Jar -->
+    <g transform="translate(192, 178)" filter="url(#innerGlow)">
+      <!-- Jar Lid (Warm Wood/Amber) -->
+      <rect x="6" y="0" width="36" height="8" rx="3" fill="url(#amberCap)" />
+      <rect x="10" y="8" width="28" height="4" rx="1" fill="#fef3c7" opacity="0.8" />
+      <!-- Jar Body -->
+      <rect x="3" y="12" width="42" height="52" rx="8" fill="url(#emeraldDetail)" />
+      <!-- Jar Highlight -->
+      <path d="M 8 16 L 14 16 C 11 30 11 46 14 56 L 8 56 Z" fill="#ffffff" opacity="0.3" />
+      <!-- Label -->
+      <rect x="10" y="28" width="28" height="20" rx="4" fill="#ffffff" opacity="0.9" />
+      <!-- Leaf on label -->
+      <circle cx="24" cy="38" r="4" fill="#10b981" />
+    </g>
+
+    <!-- Right: Tall Olive Oil / Dressing Bottle -->
+    <g transform="translate(262, 150)" filter="url(#innerGlow)">
+      <!-- Bottle Cork -->
+      <rect x="18" y="0" width="16" height="7" rx="2" fill="url(#amberCap)" />
+      <!-- Neck -->
+      <rect x="20" y="7" width="12" height="18" fill="#e2e8f0" />
+      <!-- Body -->
+      <path d="M 12 36 L 20 25 L 32 25 L 40 36 L 44 90 L 8 90 Z" fill="#10b981" opacity="0.85" />
+      <!-- Label -->
+      <rect x="14" y="48" width="24" height="26" rx="3" fill="#ffffff" opacity="0.92" />
+      <!-- Accent Line -->
+      <line x1="18" y1="58" x2="34" y2="58" stroke="#047857" stroke-width="2" stroke-linecap="round" />
+      <line x1="21" y1="64" x2="31" y2="64" stroke="#d97706" stroke-width="2" stroke-linecap="round" />
+    </g>
+
+    <!-- Lower Shelf Items -->
+    <!-- Center Left: Iconic Pantry Can (🥫 Modern) -->
+    <g transform="translate(186, 302)" filter="url(#innerGlow)">
+      <!-- Can Top Rim -->
+      <ellipse cx="30" cy="8" rx="28" ry="7" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2" />
+      <!-- Can Body -->
+      <path d="M 2 8 L 2 76 C 2 81 14 85 30 85 C 46 85 58 81 58 76 L 58 8 Z" fill="#047857" />
+      <!-- Can Label Band -->
+      <path d="M 2 24 L 2 64 C 14 69 46 69 58 64 L 58 24 C 46 29 14 29 2 24 Z" fill="#ffffff" />
+      <!-- Fresh Tomato / Fruit Emblem on Label -->
+      <circle cx="30" cy="44" r="10" fill="#ef4444" />
+      <!-- Little Leaf on fruit -->
+      <path d="M 30 34 C 32 30 37 32 37 34 C 34 37 30 35 30 34 Z" fill="#10b981" />
+      <!-- Bottom Rim -->
+      <ellipse cx="30" cy="76" rx="28" ry="7" fill="none" stroke="#cbd5e1" stroke-width="2" />
+    </g>
+
+    <!-- Lower Shelf Right: Modern Glass Spice / Jam Jar -->
+    <g transform="translate(266, 322)" filter="url(#innerGlow)">
+      <!-- Jar Lid (Gold) -->
+      <rect x="6" y="0" width="40" height="9" rx="3" fill="url(#amberCap)" />
+      <!-- Jar Body -->
+      <rect x="4" y="10" width="44" height="52" rx="7" fill="#0d9488" opacity="0.9" />
+      <!-- Front Label -->
+      <rect x="12" y="24" width="28" height="24" rx="4" fill="#ffffff" opacity="0.92" />
+      <circle cx="26" cy="36" r="5" fill="#f59e0b" />
+    </g>
+
+    <!-- Top Arch Crown: Glowing Eco Leaf Emblem -->
+    <g transform="translate(256, 126)">
+      <!-- Soft Leaf Badge -->
+      <circle cx="0" cy="0" r="14" fill="#ecfdf5" />
+      <path d="M 0 -8 C 6 -8 9 -3 9 2 C 9 7 4 10 0 10 C -4 10 -9 7 -9 2 C -9 -3 -6 -8 0 -8 Z" fill="#059669" />
+      <path d="M 0 10 L 0 -5" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    </g>
+  </g>
 </svg>
