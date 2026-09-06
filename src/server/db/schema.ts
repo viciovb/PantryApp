@@ -18,7 +18,6 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE INDEX IF NOT EXISTS idx_items_barcode ON items(barcode);
 CREATE INDEX IF NOT EXISTS idx_items_expiry ON items(expiry_date);
-CREATE INDEX IF NOT EXISTS idx_items_location ON items(location);
 
 CREATE TABLE IF NOT EXISTS shopping_list (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

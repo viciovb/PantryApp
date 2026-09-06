@@ -99,4 +99,51 @@ describe('Storage Locations feature', () => {
     expect(filterRes.body.length).toBe(1);
     expect(filterRes.body[0].name).toBe('Greek Yogurt');
   });
+
+  it('auto-migrates existing database where items table lacks location column', async () => {
+    const { DatabaseSync } = await import('node:sqlite');
+    const path = await import('node:path');
+    const os = await import('node:os');
+    const fs = await import('node:fs');
+
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pantry-mig-test-'));
+    const tempDbPath = path.join(tempDir, 'legacy.db');
+
+    // Create legacy DB with items table lacking 'location'
+    const legacyDb = new DatabaseSync(tempDbPath);
+    legacyDb.exec(`
+      CREATE TABLE items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        barcode TEXT,
+        name TEXT NOT NULL,
+        brand TEXT,
+        category TEXT,
+        image_url TEXT,
+        quantity REAL NOT NULL DEFAULT 1,
+        unit TEXT NOT NULL DEFAULT 'pcs',
+        expiry_date TEXT,
+        low_stock_threshold REAL,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      INSERT INTO items (name, quantity, unit, created_at, updated_at)
+      VALUES ('Old Milk', 1, 'l', '2026-01-01', '2026-01-01');
+    `);
+    legacyDb.close();
+
+    // Now open with getDatabase which runs SCHEMA_SQL and auto-migration
+    const migratedDb = getDatabase(tempDbPath);
+    const tableInfo = migratedDb.prepare('PRAGMA table_info(items)').all() as Array<{ name: string }>;
+    const colNames = tableInfo.map(c => c.name);
+
+    expect(colNames).toContain('location');
+
+    const item = migratedDb.prepare('SELECT * FROM items WHERE id = 1').get() as any;
+    expect(item.name).toBe('Old Milk');
+    expect(item.location).toBe('Dispensa');
+
+    closeDatabase();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
 });

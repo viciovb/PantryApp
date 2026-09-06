@@ -38,6 +38,7 @@ export function getDatabase(dbPath?: string): DatabaseSync {
     if (!colNames.includes('location')) {
       db.exec("ALTER TABLE items ADD COLUMN location TEXT DEFAULT 'Dispensa'");
     }
+    db.exec("CREATE INDEX IF NOT EXISTS idx_items_location ON items(location)");
   } catch {
     // ignore
   }
