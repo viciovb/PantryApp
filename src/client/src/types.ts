@@ -1,0 +1,53 @@
+export interface PantryItem {
+  id: number;
+  barcode: string | null;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  image_url: string | null;
+  quantity: number;
+  unit: string;
+  expiry_date: string | null;
+  low_stock_threshold: number | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CreateItemInput = Omit<PantryItem, 'id' | 'created_at' | 'updated_at'>;
+
+export interface ProductLookupResult {
+  found: boolean;
+  barcode: string;
+  name: string;
+  brand: string | null;
+  category: string | null;
+  image_url: string | null;
+  suggested_quantity: number;
+  suggested_unit: string;
+}
+
+export interface RecipeItem {
+  title: string;
+  description: string;
+  prep_time: string;
+  ingredients_used: string[];
+  source_site: string;
+  recipe_url: string;
+}
+
+export interface SuggestedRecipeResult {
+  selected_ingredients: Array<{
+    id: number;
+    name: string;
+    is_expiring: boolean;
+  }>;
+  recipes: RecipeItem[];
+  source: 'gemini' | 'curated_fallback';
+}
+
+export interface AppSettings {
+  default_low_stock_threshold?: string;
+  gemini_api_key?: string;
+  [key: string]: string | undefined;
+}

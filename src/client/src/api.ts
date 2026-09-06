@@ -1,0 +1,89 @@
+import { PantryItem, CreateItemInput, ProductLookupResult, SuggestedRecipeResult, AppSettings } from './types.js';
+
+const API_BASE = '/api';
+
+export async function fetchItems(filter?: 'expiring' | 'low_stock', search?: string): Promise<PantryItem[]> {
+  const params = new URLSearchParams();
+  if (filter) params.append('filter', filter);
+  if (search) params.append('search', search);
+
+  const url = `${API_BASE}/items${params.toString() ? `?${params.toString()}` : ''}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Failed to fetch items');
+  return res.json();
+}
+
+export async function createItem(item: Partial<CreateItemInput> & { name: string }): Promise<PantryItem> {
+  const res = await fetch(`${API_BASE}/items`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item)
+  });
+  if (!res.ok) throw new Error('Failed to create item');
+  return res.json();
+}
+
+export async function updateItem(id: number, item: Partial<CreateItemInput>): Promise<PantryItem> {
+  const res = await fetch(`${API_BASE}/items/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item)
+  });
+  if (!res.ok) throw new Error('Failed to update item');
+  return res.json();
+}
+
+export async function deleteItem(id: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/items/${id}`, {
+    method: 'DELETE'
+  });
+  if (!res.ok) throw new Error('Failed to delete item');
+}
+
+export async function lookupBarcode(barcode: string): Promise<ProductLookupResult> {
+  const res = await fetch(`${API_BASE}/products/lookup/${encodeURIComponent(barcode)}`);
+  if (!res.ok) throw new Error('Failed to lookup barcode');
+  return res.json();
+}
+
+export async function fetchRecipeSuggestions(ingredientIds?: number[]): Promise<SuggestedRecipeResult> {
+  const res = await fetch(`${API_BASE}/recipes/suggest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ingredient_ids: ingredientIds })
+  });
+  if (!res.ok) throw new Error('Failed to fetch recipes');
+  return res.json();
+}
+
+export async function fetchSettings(): Promise<AppSettings> {
+  const res = await fetch(`${API_BASE}/settings`);
+  if (!res.ok) throw new Error('Failed to fetch settings');
+  return res.json();
+}
+
+export async function updateSettings(settings: AppSettings): Promise<AppSettings> {
+  const res = await fetch(`${API_BASE}/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings)
+  });
+  if (!res.ok) throw new Error('Failed to update settings');
+  return res.json();
+}
+
+export async function exportBackup(): Promise<any> {
+  const res = await fetch(`${API_BASE}/backup/export`);
+  if (!res.ok) throw new Error('Failed to export backup');
+  return res.json();
+}
+
+export async function importBackup(backup: any, mode: 'replace' | 'merge'): Promise<any> {
+  const res = await fetch(`${API_BASE}/backup/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ backup, mode })
+  });
+  if (!res.ok) throw new Error('Failed to import backup');
+  return res.json();
+}
