@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { getAllSettings, setSetting } from '../db/settings.js';
+import { restartTelegramServices } from '../services/telegramScheduler.js';
 
 export const settingsRouter = Router();
 
@@ -21,6 +22,13 @@ settingsRouter.put('/', (req: Request, res: Response) => {
     if (typeof key === 'string' && value !== undefined && value !== null) {
       setSetting(key, String(value));
     }
+  }
+
+  // Live reload Telegram polling & scheduler
+  try {
+    restartTelegramServices();
+  } catch (err) {
+    console.error('Failed to restart Telegram services:', err);
   }
 
   res.json(getAllSettings());

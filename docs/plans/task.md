@@ -16,3 +16,4 @@
 | Task 14: Phase 2B - Smart Shopping List (Restock & Pantry Sync) | Done | Shopping list DB table & endpoints, ShoppingListView, auto-generate & restock verified |
 | Task 15: Phase 3A - Telegram Expiry Bot Integration & Scheduler | Done | Telegram Bot API client, background scheduler, Settings test & trigger verified |
 | Task 16: Phase 3B - Food Waste & Consumption Tracking | Done | Waste tracking dialog on zero quantity/delete, waste_logs table & stats widget verified |
+| Task 17: Interactive Telegram Bot (Long Polling & Inline Buttons) | Done | Bidirectional bot with /spesa, /scadenze, /aggiungi, and interactive callback buttons |

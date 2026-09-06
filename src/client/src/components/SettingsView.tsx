@@ -388,6 +388,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <p>1. Cerca <b>@BotFather</b> su Telegram, scrivi <code>/newbot</code> e copia il Token generato.</p>
             <p>2. Avvia il tuo nuovo bot cliccando su <i>Start</i>, poi contatta <b>@userinfobot</b> per conoscere il tuo ID utente (Chat ID).</p>
           </div>
+
+          {/* Interactive Bot Commands Cheat-Sheet */}
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 space-y-2">
+            <div className="flex items-center justify-between font-semibold text-slate-800 dark:text-slate-200">
+              <span className="flex items-center gap-1.5">
+                🤖 <b>Comandi Bot Telegram (Bidirezionale)</b>
+              </span>
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-200 dark:border-emerald-800">
+                Long Polling Attivo (Zero Porte)
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Puoi inviare questi comandi al tuo bot da qualsiasi luogo (anche senza Tailscale attivo):
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+                <code className="text-sky-600 dark:text-sky-400 font-bold">/spesa</code>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Lista della spesa con tasti interattivi per spuntare i prodotti</p>
+              </div>
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+                <code className="text-sky-600 dark:text-sky-400 font-bold">/scadenze</code>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Report istantaneo dei cibi in scadenza o scaduti</p>
+              </div>
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+                <code className="text-sky-600 dark:text-sky-400 font-bold">/dispensa</code>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Riepilogo rapido totale e per zona (Frigo, Freezer, Cantina)</p>
+              </div>
+              <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+                <code className="text-sky-600 dark:text-sky-400 font-bold">/aggiungi &lt;nome&gt;</code>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Aggiunge un prodotto alla lista della spesa (es. <i>/aggiungi Caffè</i>)</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Action buttons */}

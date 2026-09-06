@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { sendTelegramMessage, checkAndSendExpiryAlerts } from '../services/telegramBot.js';
+import { isTelegramPollingActive } from '../services/telegramPolling.js';
 import { getSetting } from '../db/settings.js';
 
 export const telegramRouter = Router();
@@ -17,7 +18,8 @@ telegramRouter.get('/status', (_req: Request, res: Response) => {
     hasToken: Boolean(token && token.trim().length > 0),
     hasChatId: Boolean(chatId && chatId.trim().length > 0),
     alertDays: isNaN(alertDays) ? 3 : alertDays,
-    lastAlertAt: lastAlertAt || null
+    lastAlertAt: lastAlertAt || null,
+    pollingActive: isTelegramPollingActive()
   });
 });
 

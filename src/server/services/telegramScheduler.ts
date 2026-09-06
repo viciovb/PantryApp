@@ -1,5 +1,6 @@
 import { checkAndSendExpiryAlerts } from './telegramBot.js';
 import { getSetting } from '../db/settings.js';
+import { startTelegramPolling, stopTelegramPolling } from './telegramPolling.js';
 
 let intervalId: NodeJS.Timeout | null = null;
 
@@ -39,7 +40,21 @@ export function runSchedulerTick(): void {
   }
 }
 
+export function restartTelegramServices(): void {
+  stopTelegramPolling();
+  const isEnabled = getSetting('telegram_enabled') === 'true' || process.env.TELEGRAM_ENABLED === 'true';
+  const token = getSetting('telegram_bot_token') || process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = getSetting('telegram_chat_id') || process.env.TELEGRAM_CHAT_ID;
+
+  if (isEnabled && token && chatId) {
+    startTelegramPolling();
+  }
+}
+
 export function startTelegramScheduler(intervalMs = 30 * 60 * 1000): void {
+  // Start interactive polling if credentials present
+  restartTelegramServices();
+
   if (intervalId) return;
 
   // Run initial check after 10 seconds to avoid blocking boot
@@ -55,4 +70,5 @@ export function stopTelegramScheduler(): void {
     clearInterval(intervalId);
     intervalId = null;
   }
+  stopTelegramPolling();
 }

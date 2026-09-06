@@ -59,6 +59,111 @@ export async function sendTelegramMessage(
   }
 }
 
+export async function sendTelegramMessageWithKeyboard(
+  token: string,
+  chatId: string | number,
+  htmlText: string,
+  inlineKeyboard?: Array<Array<{ text: string; callback_data: string }>>
+): Promise<TelegramSendResult> {
+  if (!token || !chatId) {
+    return { success: false, error: 'Token and Chat ID are required' };
+  }
+
+  const url = `https://api.telegram.org/bot${token}/sendMessage`;
+
+  try {
+    const body: Record<string, any> = {
+      chat_id: chatId,
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true
+    };
+
+    if (inlineKeyboard && inlineKeyboard.length > 0) {
+      body.reply_markup = { inline_keyboard: inlineKeyboard };
+    }
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    const data = await res.json() as any;
+    if (!res.ok || !data.ok) {
+      return { success: false, error: data?.description || 'Telegram API error' };
+    }
+    return { success: true, messageId: data.result?.message_id };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Network error communicating with Telegram' };
+  }
+}
+
+export async function editTelegramMessageText(
+  token: string,
+  chatId: string | number,
+  messageId: number,
+  htmlText: string,
+  inlineKeyboard?: Array<Array<{ text: string; callback_data: string }>>
+): Promise<TelegramSendResult> {
+  if (!token || !chatId || !messageId) {
+    return { success: false, error: 'Token, Chat ID, and Message ID are required' };
+  }
+
+  const url = `https://api.telegram.org/bot${token}/editMessageText`;
+
+  try {
+    const body: Record<string, any> = {
+      chat_id: chatId,
+      message_id: messageId,
+      text: htmlText,
+      parse_mode: 'HTML'
+    };
+
+    if (inlineKeyboard) {
+      body.reply_markup = { inline_keyboard: inlineKeyboard };
+    }
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    const data = await res.json() as any;
+    if (!res.ok || !data.ok) {
+      return { success: false, error: data?.description || 'Telegram editMessage error' };
+    }
+    return { success: true, messageId: data.result?.message_id };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Network error communicating with Telegram' };
+  }
+}
+
+export async function answerTelegramCallbackQuery(
+  token: string,
+  callbackQueryId: string,
+  text?: string
+): Promise<boolean> {
+  if (!token || !callbackQueryId) return false;
+
+  const url = `https://api.telegram.org/bot${token}/answerCallbackQuery`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        callback_query_id: callbackQueryId,
+        text: text || ''
+      })
+    });
+    const data = await res.json() as any;
+    return Boolean(data.ok);
+  } catch {
+    return false;
+  }
+}
+
 export function formatExpiryAlertMessage(items: PantryItem[]): string {
   const today = new Date().toISOString().split('T')[0];
 

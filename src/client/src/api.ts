@@ -180,6 +180,7 @@ export async function getTelegramStatus(): Promise<{
   hasChatId: boolean;
   alertDays: number;
   lastAlertAt: string | null;
+  pollingActive: boolean;
 }> {
   const res = await fetch(`${API_BASE}/telegram/status`);
   if (!res.ok) throw new Error('Failed to fetch Telegram status');
