@@ -13,7 +13,7 @@ import {
   Square,
   AlertCircle
 } from 'lucide-react';
-import { ShoppingItem, CreateShoppingItemInput, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
+import { ShoppingItem, CreateShoppingItemInput, STANDARD_LOCATIONS, LOCATION_ICONS, getLocationLabel } from '../types.js';
 import { CATEGORY_ICONS, inferCategory } from '../utils/categorizer.js';
 
 interface ShoppingListViewProps {
@@ -119,7 +119,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
               <span>Smart Restock & Grocery Planner</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
-              Shopping List (Lista della Spesa)
+              Shopping List
             </h1>
             <p className="text-emerald-100 text-xs sm:text-sm max-w-xl leading-relaxed">
               Auto-sync with your pantry low-stock alerts. Check off groceries as you buy them and restock them straight back into your inventory.
@@ -301,7 +301,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
                         </span>
                         {item.location && (
                           <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800">
-                            {locIcon} {item.location}
+                            {locIcon} {getLocationLabel(item.location)}
                           </span>
                         )}
                         {item.category && (

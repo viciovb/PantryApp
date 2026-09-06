@@ -63,14 +63,14 @@ describe('SettingsView Component', () => {
       />
     );
 
-    expect(screen.getByText(/Notifiche Scadenze Telegram/i)).toBeDefined();
+    expect(screen.getByText(/Telegram Expiry Alerts/i)).toBeDefined();
     const tokenInput = screen.getByLabelText(/Telegram Bot Token/i) as HTMLInputElement;
     const chatIdInput = screen.getByLabelText(/Telegram Chat ID/i) as HTMLInputElement;
 
     expect(tokenInput.value).toBe('123456:bot-token');
     expect(chatIdInput.value).toBe('998877');
 
-    const saveTelegramBtn = screen.getByRole('button', { name: /Salva Configurazione Telegram/i });
+    const saveTelegramBtn = screen.getByRole('button', { name: /Save Telegram Configuration/i });
     await act(async () => {
       fireEvent.click(saveTelegramBtn);
     });
@@ -96,11 +96,11 @@ describe('SettingsView Component', () => {
       />
     );
 
-    expect(screen.getByText(/Assistente Vocale Alexa/i)).toBeDefined();
+    expect(screen.getByText(/Alexa Voice Assistant/i)).toBeDefined();
     const keyInput = screen.getByLabelText(/Alexa API Key/i) as HTMLInputElement;
     expect(keyInput.value).toBe('test-alexa-key-123');
 
-    const saveAlexaBtn = screen.getByRole('button', { name: /Salva Configurazione Alexa/i });
+    const saveAlexaBtn = screen.getByRole('button', { name: /Save Alexa Configuration/i });
     await act(async () => {
       fireEvent.click(saveAlexaBtn);
     });

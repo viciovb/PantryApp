@@ -267,7 +267,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleRegenerateKey = async () => {
-    if (!window.confirm('Sei sicuro di voler rigenerare la chiave API Alexa? Dovrai aggiornarla nella configurazione della Skill su Amazon.')) {
+    if (!window.confirm('Are you sure you want to regenerate the Alexa API key? You will need to update it in your Amazon Skill configuration.')) {
       return;
     }
     try {
@@ -290,9 +290,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setTestingTelegram(true);
       setTelegramFeedback(null);
       const res = await testTelegram(telegramToken.trim(), telegramChatId.trim());
-      setTelegramFeedback({ type: 'success', text: res.message || 'Messaggio di prova inviato con successo!' });
+      setTelegramFeedback({ type: 'success', text: res.message || 'Test message sent successfully!' });
     } catch (err: any) {
-      setTelegramFeedback({ type: 'error', text: err.message || 'Invio del messaggio di test fallito.' });
+      setTelegramFeedback({ type: 'error', text: err.message || 'Failed to send test message.' });
     } finally {
       setTestingTelegram(false);
     }
@@ -310,11 +310,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setTelegramFeedback({
         type: 'success',
         text: res.sent
-          ? `Avviso inviato a Telegram per ${res.count} prodotto/i!`
-          : `Nessun avviso inviato: ${res.message}`
+          ? `Alert sent to Telegram for ${res.count} item(s)!`
+          : `No alert sent: ${res.message}`
       });
     } catch (err: any) {
-      setTelegramFeedback({ type: 'error', text: err.message || 'Errore durante la verifica scadenze.' });
+      setTelegramFeedback({ type: 'error', text: err.message || 'Error checking expiry dates.' });
     } finally {
       setTriggeringAlerts(false);
     }
@@ -483,7 +483,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
           <div className="flex items-center gap-2">
             <BellRing className="w-5 h-5 text-sky-500" />
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Notifiche Scadenze Telegram</h3>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Telegram Expiry Alerts</h3>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <input
@@ -494,7 +494,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
             <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
             <span className="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {telegramEnabled ? 'Attivo' : 'Disattivato'}
+              {telegramEnabled ? 'Active' : 'Disabled'}
             </span>
           </label>
         </div>
@@ -552,7 +552,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={telegramChatId}
                 onChange={e => setTelegramChatId(e.target.value)}
-                placeholder="es. 123456789 o -10012345678"
+                placeholder="e.g. 123456789 or -10012345678"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono transition-colors"
               />
             </div>
@@ -562,10 +562,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
             <div>
               <label htmlFor="telegram-days-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
-                Preavviso Scadenze (Giorni)
+                Expiry Alert Notice (Days)
               </label>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Invia una notifica per i prodotti che scadono entro questo numero di giorni.
+                Send a notification for items expiring within this number of days.
               </p>
             </div>
             <select
@@ -574,52 +574,52 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={e => setTelegramAlertDays(e.target.value)}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 w-32"
             >
-              <option value="1">1 giorno</option>
-              <option value="2">2 giorni</option>
-              <option value="3">3 giorni</option>
-              <option value="5">5 giorni</option>
-              <option value="7">7 giorni</option>
+              <option value="1">1 day</option>
+              <option value="2">2 days</option>
+              <option value="3">3 days</option>
+              <option value="5">5 days</option>
+              <option value="7">7 days</option>
             </select>
           </div>
 
           {/* Setup tips */}
           <div className="p-3.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
             <div className="font-semibold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5" /> Come configurare il bot Telegram:
+              <HelpCircle className="w-3.5 h-3.5" /> How to set up your Telegram bot:
             </div>
-            <p>1. Cerca <b>@BotFather</b> su Telegram, scrivi <code>/newbot</code> e copia il Token generato.</p>
-            <p>2. Avvia il tuo nuovo bot cliccando su <i>Start</i>, poi contatta <b>@userinfobot</b> per conoscere il tuo ID utente (Chat ID).</p>
+            <p>1. Search for <b>@BotFather</b> on Telegram, send <code>/newbot</code> and copy the generated API Token.</p>
+            <p>2. Start your new bot by tapping <i>Start</i>, then contact <b>@userinfobot</b> to get your user Chat ID.</p>
           </div>
 
           {/* Interactive Bot Commands Cheat-Sheet */}
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 space-y-2">
             <div className="flex items-center justify-between font-semibold text-slate-800 dark:text-slate-200">
               <span className="flex items-center gap-1.5">
-                🤖 <b>Comandi Bot Telegram (Bidirezionale)</b>
+                🤖 <b>Telegram Bot Commands (Two-Way)</b>
               </span>
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-200 dark:border-emerald-800">
-                Long Polling Attivo (Zero Porte)
+                Long Polling Active (Zero Port Forwarding)
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Puoi inviare questi comandi al tuo bot da qualsiasi luogo (anche senza Tailscale attivo):
+              You can send these commands to your bot from anywhere (even without Tailscale active):
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
               <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
                 <code className="text-sky-600 dark:text-sky-400 font-bold">/spesa</code>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Lista della spesa con tasti interattivi per spuntare i prodotti</p>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Interactive shopping list with tap-to-complete buttons</p>
               </div>
               <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
                 <code className="text-sky-600 dark:text-sky-400 font-bold">/scadenze</code>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Report istantaneo dei cibi in scadenza o scaduti</p>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Instant report of expiring or expired food</p>
               </div>
               <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
                 <code className="text-sky-600 dark:text-sky-400 font-bold">/dispensa</code>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Riepilogo rapido totale e per zona (Frigo, Freezer, Cantina)</p>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Quick summary of pantry totals by storage zone</p>
               </div>
               <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
-                <code className="text-sky-600 dark:text-sky-400 font-bold">/aggiungi &lt;nome&gt;</code>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Aggiunge un prodotto alla lista della spesa (es. <i>/aggiungi Caffè</i>)</p>
+                <code className="text-sky-600 dark:text-sky-400 font-bold">/aggiungi &lt;name&gt;</code>
+                <p className="text-slate-500 dark:text-slate-400 mt-0.5">Adds an item to the shopping list (e.g. <i>/aggiungi Coffee</i>)</p>
               </div>
             </div>
           </div>
@@ -635,7 +635,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="px-4 py-2 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
               {testingTelegram ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-500" /> : <Send className="w-3.5 h-3.5 text-sky-500" />}
-              <span>Invia Messaggio di Prova</span>
+              <span>Send Test Message</span>
             </button>
 
             <button
@@ -645,7 +645,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="px-4 py-2 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
               {triggeringAlerts ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-500" /> : <Bell className="w-3.5 h-3.5 text-emerald-500" />}
-              <span>Verifica e Invia Avvisi Ora</span>
+              <span>Check & Send Alerts Now</span>
             </button>
           </div>
 
@@ -656,7 +656,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="px-5 py-2 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2"
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-            <span>Salva Configurazione Telegram</span>
+            <span>Save Telegram Configuration</span>
           </button>
         </div>
       </div>
@@ -667,8 +667,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center gap-2">
             <Mic className="w-5 h-5 text-indigo-500 dark:text-indigo-400" />
             <div>
-              <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Assistente Vocale Alexa</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Aggiungi prodotti alla spesa parlando con i tuoi dispositivi Amazon Echo</p>
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Alexa Voice Assistant</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Add groceries to your shopping list by talking to your Amazon Echo devices</p>
             </div>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -680,7 +680,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
             <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-500"></div>
             <span className="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {alexaEnabled ? 'Attivo' : 'Disattivato'}
+              {alexaEnabled ? 'Active' : 'Disabled'}
             </span>
           </label>
         </div>
@@ -688,7 +688,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {alexaSaveSuccess && (
           <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs sm:text-sm flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>Configurazione Alexa salvata con successo!</span>
+            <span>Alexa configuration saved successfully!</span>
           </div>
         )}
 
@@ -706,11 +706,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
               >
                 <RefreshCw className={`w-3 h-3 ${regeneratingAlexaKey ? 'animate-spin' : ''}`} />
-                <span>Rigenera Chiave</span>
+                <span>Regenerate Key</span>
               </button>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Chiave di sicurezza per autorizzare le chiamate provenienti dalla Skill Alexa verso la tua applicazione.
+              Security key to authenticate requests from your Alexa Skill to your pantry application.
             </p>
             <div className="relative max-w-xl flex items-center gap-2">
               <div className="relative flex-1">
@@ -719,7 +719,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type={showAlexaKey ? 'text' : 'password'}
                   value={alexaApiKey}
                   onChange={e => setAlexaApiKey(e.target.value)}
-                  placeholder="Generata automaticamente..."
+                  placeholder="Auto-generated..."
                   className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
                 <button
@@ -736,7 +736,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0"
               >
                 {copiedKey ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                <span>{copiedKey ? 'Copiata!' : 'Copia'}</span>
+                <span>{copiedKey ? 'Copied!' : 'Copy'}</span>
               </button>
             </div>
           </div>
@@ -744,28 +744,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Endpoint URL Helper */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/80 dark:border-slate-700 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Endpoint Webhook (Tailscale Funnel):</span>
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Webhook Endpoint (Tailscale Funnel):</span>
               <button
                 type="button"
                 onClick={() => copyToClipboard(`${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/alexa/shopping-list`, 'url')}
                 className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
               >
                 {copiedUrl ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedUrl ? 'Copiato!' : 'Copia URL'}</span>
+                <span>{copiedUrl ? 'Copied!' : 'Copy URL'}</span>
               </button>
             </div>
             <code className="block p-2 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-600 text-xs text-slate-800 dark:text-slate-200 font-mono break-all select-all">
               {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/alexa/shopping-list
             </code>
             <p className="text-[11px] text-slate-400 dark:text-slate-400">
-              * Incolla questo URL nella variabile <code>PANTRY_URL</code> del codice della tua Skill Alexa.
+              * Paste this URL into the <code>PANTRY_URL</code> variable in your Alexa Skill code.
             </p>
           </div>
 
           {/* Quick Copy Skill Assets Buttons */}
           <div className="pt-2">
             <p className="text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-2">
-              Pacchetto Skill Alexa Pronto all'Uso
+              Ready-to-Use Alexa Skill Package
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -774,8 +774,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="p-3 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800/60 rounded-xl text-left transition-colors flex items-center justify-between"
               >
                 <div>
-                  <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 block">Codice Lambda (index.js)</span>
-                  <span className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">Già precompilato con URL e API Key</span>
+                  <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 block">Lambda Code (index.js)</span>
+                  <span className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">Pre-filled with your URL and API Key</span>
                 </div>
                 {copiedLambda ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
               </button>
@@ -786,8 +786,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="p-3 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/40 border border-purple-200 dark:border-purple-800/60 rounded-xl text-left transition-colors flex items-center justify-between"
               >
                 <div>
-                  <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">Modello Vocale (JSON)</span>
-                  <span className="text-[11px] text-purple-700/80 dark:text-purple-300/80">Invocazioni ed espressioni in italiano</span>
+                  <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">Interaction Model (JSON)</span>
+                  <span className="text-[11px] text-purple-700/80 dark:text-purple-300/80">Voice model and utterances</span>
                 </div>
                 {copiedModel ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-purple-600 dark:text-purple-400" />}
               </button>
@@ -796,11 +796,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Setup Guide Info */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/30 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-            <span className="font-bold text-slate-800 dark:text-slate-200 block">Come attivarla in 3 passaggi:</span>
+            <span className="font-bold text-slate-800 dark:text-slate-200 block">How to activate in 3 steps:</span>
             <ol className="list-decimal pl-4 space-y-1 text-slate-500 dark:text-slate-400">
-              <li>Sulla tua VM attiva Tailscale Funnel: <code className="text-slate-700 dark:text-slate-300">tailscale funnel --bg 3000</code></li>
-              <li>Vai su <a href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener noreferrer" className="text-indigo-600 dark:text-indigo-400 underline font-medium">developer.amazon.com</a>, crea una Skill con nome <strong>Dispensa</strong> e hosting <strong>Alexa-hosted (Node.js)</strong>.</li>
-              <li>Incolla il Modello Vocale in <em>JSON Editor</em> e il Codice Lambda in <em>Code</em>, poi clicca su <strong>Deploy</strong>.</li>
+              <li>On your server, enable Tailscale Funnel: <code className="text-slate-700 dark:text-slate-300">tailscale funnel --bg 3000</code></li>
+              <li>Go to <a href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener noreferrer" className="text-indigo-600 dark:text-indigo-400 underline font-medium">developer.amazon.com</a>, create a Skill named <strong>Dispensa</strong> (or <strong>Pantry</strong>) with <strong>Alexa-hosted (Node.js)</strong>.</li>
+              <li>Paste the Interaction Model into the <em>JSON Editor</em> and the Lambda Code into <em>Code</em>, then click <strong>Deploy</strong>.</li>
             </ol>
           </div>
         </div>
@@ -813,7 +813,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2"
           >
             {savingAlexa ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-            <span>Salva Configurazione Alexa</span>
+            <span>Save Alexa Configuration</span>
           </button>
         </div>
       </div>

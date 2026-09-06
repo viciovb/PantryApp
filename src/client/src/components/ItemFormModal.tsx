@@ -482,7 +482,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           {/* Storage Location: Frigo, Freezer, Dispensa, Cantina */}
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
-              Storage Location / Zona di Conservazione
+              Storage Location
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {STANDARD_LOCATIONS.map(loc => {

@@ -18,17 +18,35 @@ export interface PantryItem {
 export type CreateItemInput = Omit<PantryItem, 'id' | 'created_at' | 'updated_at'>;
 
 export const STANDARD_LOCATIONS = [
-  { id: 'Dispensa', label: 'Dispensa', icon: '🚪' },
-  { id: 'Frigo', label: 'Frigo', icon: '🧊' },
+  { id: 'Dispensa', label: 'Pantry', icon: '🚪' },
+  { id: 'Frigo', label: 'Fridge', icon: '🧊' },
   { id: 'Freezer', label: 'Freezer', icon: '❄️' },
-  { id: 'Cantina', label: 'Cantina', icon: '🍷' }
+  { id: 'Cantina', label: 'Cellar', icon: '🍷' }
 ] as const;
+
+export const LOCATION_LABELS: Record<string, string> = {
+  Dispensa: 'Pantry',
+  Frigo: 'Fridge',
+  Freezer: 'Freezer',
+  Cantina: 'Cellar',
+  Pantry: 'Pantry',
+  Fridge: 'Fridge',
+  Cellar: 'Cellar'
+};
+
+export const getLocationLabel = (loc: string | null | undefined): string => {
+  if (!loc) return '';
+  return LOCATION_LABELS[loc] || loc;
+};
 
 export const LOCATION_ICONS: Record<string, string> = {
   Dispensa: '🚪',
   Frigo: '🧊',
   Freezer: '❄️',
-  Cantina: '🍷'
+  Cantina: '🍷',
+  Pantry: '🚪',
+  Fridge: '🧊',
+  Cellar: '🍷'
 };
 
 export interface ShoppingItem {

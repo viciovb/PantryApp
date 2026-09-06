@@ -1,6 +1,6 @@
 import React from 'react';
 import { Package, Clock, AlertTriangle, Sparkles, Plus, Minus, Edit2, Trash2, Utensils } from 'lucide-react';
-import { PantryItem, LOCATION_ICONS } from '../types.js';
+import { PantryItem, LOCATION_ICONS, getLocationLabel } from '../types.js';
 
 interface ItemCardProps {
   item: PantryItem;
@@ -121,7 +121,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
               <div className="flex items-center gap-1 shrink-0 ml-auto">
                 {item.location && (
                   <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800 px-1.5 py-0.5 rounded truncate">
-                    {LOCATION_ICONS[item.location] || '📍'} {item.location}
+                    {LOCATION_ICONS[item.location] || '📍'} {getLocationLabel(item.location)}
                   </span>
                 )}
                 {item.category && (
