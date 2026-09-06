@@ -58,25 +58,69 @@ const ALEXA_INTERACTION_MODEL_JSON = JSON.stringify({
 
 const getAlexaLambdaCode = (endpointUrl: string, apiKey: string) => `/* Skill Alexa per Pantry App */
 const Alexa = require('ask-sdk-core');
+const https = require('https');
+const http = require('http');
 
 const PANTRY_URL = '${endpointUrl}';
 const ALEXA_API_KEY = '${apiKey}';
 
-async function aggiungiProdottoPantry(prodotto) {
-  const response = await fetch(PANTRY_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ALEXA_API_KEY
-    },
-    body: JSON.stringify({ item: prodotto })
-  });
+function aggiungiProdottoPantry(prodotto) {
+  return new Promise((resolve, reject) => {
+    try {
+      const parsedUrl = new URL(PANTRY_URL);
+      const isHttps = parsedUrl.protocol === 'https:';
+      const client = isHttps ? https : http;
+      const postData = JSON.stringify({ item: prodotto });
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || \`Errore HTTP \${response.status}\`);
-  }
-  return await response.json();
+      const options = {
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port || (isHttps ? 443 : 80),
+        path: parsedUrl.pathname + parsedUrl.search,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(postData),
+          'x-api-key': ALEXA_API_KEY
+        },
+        timeout: 7000
+      };
+
+      const req = client.request(options, (res) => {
+        let responseBody = '';
+        res.on('data', (chunk) => { responseBody += chunk; });
+        res.on('end', () => {
+          try {
+            const parsed = JSON.parse(responseBody);
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              resolve(parsed);
+            } else {
+              reject(new Error(parsed.error || ('Errore HTTP ' + res.statusCode)));
+            }
+          } catch (e) {
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              resolve({ message: responseBody });
+            } else {
+              reject(new Error('Errore HTTP ' + res.statusCode));
+            }
+          }
+        });
+      });
+
+      req.on('error', (err) => {
+        reject(err);
+      });
+
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('Timeout richiesta alla Dispensa'));
+      });
+
+      req.write(postData);
+      req.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
 }
 
 const LaunchRequestHandler = {
