@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Scan, Calendar, AlertCircle } from 'lucide-react';
+import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check } from 'lucide-react';
 import { PantryItem, CreateItemInput } from '../types.js';
+import { lookupBarcode } from '../api.js';
 
 interface ItemFormModalProps {
   isOpen: boolean;
@@ -43,6 +44,44 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [lowStockThreshold, setLowStockThreshold] = useState<number | string>('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [lookupFeedback, setLookupFeedback] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
+
+  const handleAutoFill = async (codeToLookup?: string) => {
+    const code = (codeToLookup || barcode).trim();
+    if (!code) return;
+
+    try {
+      setIsLookingUp(true);
+      setLookupFeedback(null);
+      const result = await lookupBarcode(code);
+      if (result.found) {
+        setName(result.name || '');
+        if (result.brand) setBrand(result.brand);
+        if (result.category) setCategory(result.category);
+        if (result.image_url) setImageUrl(result.image_url);
+        if (result.suggested_quantity) setQuantity(result.suggested_quantity);
+        if (result.suggested_unit) setUnit(result.suggested_unit);
+        setLookupFeedback({
+          type: 'success',
+          text: `Product found! Information auto-filled.`
+        });
+      } else {
+        setLookupFeedback({
+          type: 'warning',
+          text: 'Barcode not found in online databases. You can enter details manually.'
+        });
+      }
+    } catch {
+      setLookupFeedback({
+        type: 'error',
+        text: 'Failed to query database. Please check your connection.'
+      });
+    } finally {
+      setIsLookingUp(false);
+    }
+  };
 
   useEffect(() => {
     if (item) {
@@ -134,7 +173,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             </div>
           )}
 
-          {/* Barcode & Scan trigger */}
+          {/* Barcode & Scan trigger & Auto-fill */}
           <div>
             <label htmlFor="barcode-input" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
               Barcode (UK / EAN-13)
@@ -145,20 +184,51 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 type="text"
                 value={barcode}
                 onChange={e => setBarcode(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAutoFill();
+                  }
+                }}
                 placeholder="e.g. 5051007000000"
                 className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
               />
+              <button
+                type="button"
+                onClick={() => handleAutoFill()}
+                disabled={!barcode.trim() || isLookingUp}
+                className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 text-emerald-700 border border-emerald-200 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
+                title="Lookup and auto-fill product details from online databases"
+              >
+                {isLookingUp ? (
+                  <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                )}
+                <span>Auto-fill</span>
+              </button>
               {onOpenScanner && (
                 <button
                   type="button"
                   onClick={onOpenScanner}
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
+                  title="Open Camera Scanner"
                 >
                   <Scan className="w-4 h-4 text-emerald-600" />
                   <span>Scan</span>
                 </button>
               )}
             </div>
+            {lookupFeedback && (
+              <div className={`mt-1.5 text-xs flex items-center gap-1.5 ${
+                lookupFeedback.type === 'success' ? 'text-emerald-700 font-medium' :
+                lookupFeedback.type === 'warning' ? 'text-amber-700' : 'text-rose-600'
+              }`}>
+                {lookupFeedback.type === 'success' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+                {lookupFeedback.type === 'warning' && <AlertCircle className="w-3.5 h-3.5 text-amber-600" />}
+                <span>{lookupFeedback.text}</span>
+              </div>
+            )}
           </div>
 
           {/* Name & Brand */}

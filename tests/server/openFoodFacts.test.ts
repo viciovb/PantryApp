@@ -84,11 +84,42 @@ describe('Open Food Facts UK Lookup', () => {
     expect(result.name).toBe('');
   });
 
-  it('should handle network or server error gracefully without throwing', async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error('Network offline'));
+  it('should fallback to UPCitemdb when Open Food Facts returns not found', async () => {
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 0 }) // OFF
+      } as any)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 0 }) // OPF
+      } as any)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          code: 'OK',
+          total: 1,
+          items: [
+            {
+              title: 'Fairy Original Washing Up Liquid 433ml',
+              brand: 'Fairy',
+              category: 'Household Supplies > Dishwashing',
+              images: ['https://example.com/fairy.jpg']
+            }
+          ]
+        }) // UPCitemdb
+      } as any);
 
-    const result = await lookupBarcode('1234567890');
-    expect(result.found).toBe(false);
-    expect(result.barcode).toBe('1234567890');
+    const result = await lookupBarcode('5413149179374');
+    expect(result.found).toBe(true);
+    expect(result.name).toBe('Fairy Original Washing Up Liquid 433ml');
+    expect(result.brand).toBe('Fairy');
+    expect(result.category).toBe('Household Supplies > Dishwashing');
+    expect(result.image_url).toBe('https://example.com/fairy.jpg');
+    expect(result.suggested_quantity).toBe(433);
+    expect(result.suggested_unit).toBe('ml');
   });
 });

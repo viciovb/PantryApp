@@ -72,4 +72,41 @@ describe('ItemFormModal Component', () => {
 
     expect(dateInput.value).not.toBe('');
   });
+
+  it('auto-fills product details when Auto-fill button is clicked', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        found: true,
+        barcode: '5000157024671',
+        name: 'Heinz Baked Beans',
+        brand: 'Heinz',
+        category: 'Canned Goods',
+        image_url: 'https://example.com/beans.jpg',
+        suggested_quantity: 415,
+        suggested_unit: 'g'
+      })
+    });
+
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    const barcodeInput = screen.getByLabelText(/Barcode/i);
+    await act(async () => {
+      fireEvent.change(barcodeInput, { target: { value: '5000157024671' } });
+    });
+
+    const autofillBtn = screen.getByRole('button', { name: /Auto-fill/i });
+    await act(async () => {
+      fireEvent.click(autofillBtn);
+    });
+
+    const nameInput = screen.getByLabelText(/Product Name/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('Heinz Baked Beans');
+  });
 });
