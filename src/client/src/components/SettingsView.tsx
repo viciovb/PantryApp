@@ -148,7 +148,8 @@ const AggiungiSpesaIntentHandler = {
       const result = await aggiungiProdottoPantry(prodotto);
       return handlerInput.responseBuilder.speak(result.message || \`Ho aggiunto \${prodotto} alla spesa!\`).getResponse();
     } catch (err) {
-      return handlerInput.responseBuilder.speak('Non sono riuscito a contattare la tua Dispensa. Verifica la connessione o che Tailscale sia attivo sulla tua macchina.').getResponse();
+      console.error('Errore chiamata Pantry:', err);
+      return handlerInput.responseBuilder.speak('Non sono riuscito a contattare la tua Dispensa: ' + (err.message || 'errore di rete') + '. Verifica che Tailscale Funnel sia attivo sulla tua macchina.').getResponse();
     }
   }
 };
