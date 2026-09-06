@@ -1,0 +1,60 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "dispensa",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": [
+            "annulla",
+            "cancella"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": [
+            "aiuto",
+            "cosa posso fare",
+            "come funziona"
+          ]
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": [
+            "basta",
+            "stop",
+            "esci",
+            "chiudi"
+          ]
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AggiungiSpesaIntent",
+          "slots": [
+            {
+              "name": "prodotto",
+              "type": "AMAZON.Food"
+            }
+          ],
+          "samples": [
+            "aggiungi {prodotto}",
+            "aggiungi {prodotto} alla spesa",
+            "aggiungi {prodotto} alla lista",
+            "aggiungi {prodotto} alla lista della spesa",
+            "metti {prodotto} nella spesa",
+            "metti {prodotto} nella lista della spesa",
+            "segna {prodotto}",
+            "segna {prodotto} nella spesa",
+            "compra {prodotto}",
+            "dobbiamo comprare {prodotto}",
+            "ricordami di comprare {prodotto}"
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}
