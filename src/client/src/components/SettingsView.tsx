@@ -7,7 +7,6 @@ import {
   Shield,
   Check,
   AlertCircle,
-  Server,
   Eye,
   EyeOff,
   RefreshCw
@@ -315,25 +314,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="hidden"
               />
             </label>
-          </div>
-        </div>
-      </div>
-
-      {/* Homelab & Tailscale Information */}
-      <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-slate-800 text-emerald-400 flex items-center justify-center shrink-0 border border-slate-700">
-            <Server className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="font-bold text-sm text-white">Home Lab & Tailscale Ready</h4>
-            <p className="text-xs text-slate-400 max-w-xl leading-relaxed mt-0.5">
-              Running inside your VM? Connect from your smartphone browser via Tailscale by navigating to{' '}
-              <code className="bg-slate-800 text-emerald-300 px-1.5 py-0.5 rounded text-[11px]">
-                http://&lt;your-tailscale-ip&gt;:3000
-              </code>
-              . Camera barcode scanning is fully supported over HTTPS or localhost / private Tailscale network.
-            </p>
           </div>
         </div>
       </div>
