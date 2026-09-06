@@ -18,3 +18,4 @@
 | Task 16: Phase 3B - Food Waste & Consumption Tracking | Done | Waste tracking dialog on zero quantity/delete, waste_logs table & stats widget verified |
 | Task 17: Interactive Telegram Bot (Long Polling & Inline Buttons) | Done | Bidirectional bot with /spesa, /scadenze, /aggiungi, and interactive callback buttons |
 | Task 18: Alexa Voice Assistant Integration | Done | Custom skill integration, secure endpoint, auto-categorizer, and setup UI |
+| Task 19: Waste Tracker Edit/Delete & Full English UI | Done | Edit & delete waste logs with instant stats sync, and full English web app UI |
