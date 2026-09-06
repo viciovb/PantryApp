@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2 } from 'lucide-react';
 import { PantryItem, CreateItemInput } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
-import { compressImageFile } from '../utils/image.js';
+import { CameraCaptureModal } from './CameraCaptureModal.js';
 
 interface ItemFormModalProps {
   isOpen: boolean;
@@ -34,7 +34,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   onSave,
   onOpenScanner
 }) => {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [name, setName] = useState('');
   const [barcode, setBarcode] = useState('');
   const [brand, setBrand] = useState('');
@@ -116,17 +116,13 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handlePhotoCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const handleCameraCapture = async (base64Image: string) => {
     setIsAnalyzingPhoto(true);
     setError(null);
     setLookupFeedback(null);
 
     try {
-      const compressedBase64 = await compressImageFile(file);
-      const result = await identifyProductFromImage(compressedBase64, 'image/jpeg');
+      const result = await identifyProductFromImage(base64Image, 'image/jpeg');
 
       if (result.name) setName(result.name);
       if (result.brand) setBrand(result.brand);
@@ -135,18 +131,19 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       if (result.suggested_unit) setUnit(result.suggested_unit);
       if (result.expiry_date) setExpiryDate(result.expiry_date);
 
+      setIsCameraOpen(false);
       setLookupFeedback({
         type: 'success',
-        text: `AI identified "${result.name}" from packaging!`
+        text: `AI identified "${result.name}" from camera photo!`
       });
     } catch (err: any) {
+      setIsCameraOpen(false);
       setLookupFeedback({
         type: 'error',
-        text: err.message || 'Failed to identify product from photo. You can enter details manually.'
+        text: err.message || 'Failed to identify product from camera. You can enter details manually.'
       });
     } finally {
       setIsAnalyzingPhoto(false);
-      if (e.target) e.target.value = '';
     }
   };
 
@@ -230,21 +227,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               </span>
             </div>
 
-            {/* Hidden file input for photo capture */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={handlePhotoCapture}
-            />
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {/* Photo snap button */}
+              {/* Camera snap button */}
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => setIsCameraOpen(true)}
                 disabled={isAnalyzingPhoto}
                 className="w-full px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50"
               >
@@ -253,7 +240,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 ) : (
                   <Camera className="w-4 h-4 text-white" />
                 )}
-                <span>{isAnalyzingPhoto ? 'AI Analyzing Photo...' : '📷 Snap / Upload Photo (AI)'}</span>
+                <span>{isAnalyzingPhoto ? 'AI Analyzing Photo...' : '📷 Open Camera & Snap (AI)'}</span>
               </button>
 
               {/* Barcode scanner button */}
@@ -524,6 +511,14 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Live Camera Capture Modal */}
+      <CameraCaptureModal
+        isOpen={isCameraOpen}
+        onClose={() => setIsCameraOpen(false)}
+        onCapture={handleCameraCapture}
+        title="Snap Product Label with Camera"
+      />
     </div>
   );
 };

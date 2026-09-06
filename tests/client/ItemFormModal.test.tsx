@@ -110,7 +110,7 @@ describe('ItemFormModal Component', () => {
     expect(nameInput.value).toBe('Heinz Baked Beans');
   });
 
-  it('renders photo snap AI button', () => {
+  it('renders Open Camera & Snap button and opens camera modal on click', async () => {
     render(
       <ItemFormModal
         isOpen={true}
@@ -119,6 +119,13 @@ describe('ItemFormModal Component', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /Snap \/ Upload Photo/i })).toBeDefined();
+    const cameraBtn = screen.getByRole('button', { name: /Open Camera & Snap/i });
+    expect(cameraBtn).toBeDefined();
+
+    await act(async () => {
+      fireEvent.click(cameraBtn);
+    });
+
+    expect(screen.getByText(/Snap Product Label with Camera/i)).toBeDefined();
   });
 });
