@@ -13,8 +13,12 @@ describe('PWA Configuration & Assets', () => {
     expect(manifest.display).toBe('standalone');
     expect(manifest.theme_color).toBe('#059669');
     expect(manifest.background_color).toBe('#0f172a');
-    expect(manifest.icons.length).toBeGreaterThan(0);
-    expect(manifest.icons[0].src).toBe('/icon.svg');
+    expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
+    const iconSrcs = manifest.icons.map((i: any) => i.src);
+    expect(iconSrcs).toContain('/apple-touch-icon.png');
+    expect(iconSrcs).toContain('/pwa-192x192.png');
+    expect(iconSrcs).toContain('/pwa-512x512.png');
+    expect(iconSrcs).toContain('/icon.svg');
   });
 
   it('has valid service worker script sw.js with precache and cache logic', () => {
@@ -29,15 +33,23 @@ describe('PWA Configuration & Assets', () => {
     expect(swContent).toContain('/api/');
   });
 
-  it('has valid SVG app icon in public folder', () => {
+  it('has valid SVG app icon and high-res PNG icons in public folder', () => {
     const iconPath = path.resolve(__dirname, '../../src/client/public/icon.svg');
     expect(fs.existsSync(iconPath)).toBe(true);
     const content = fs.readFileSync(iconPath, 'utf8');
     expect(content).toContain('<svg');
     expect(content).toContain('</svg>');
+
+    const appleIconPath = path.resolve(__dirname, '../../src/client/public/apple-touch-icon.png');
+    const pwa192Path = path.resolve(__dirname, '../../src/client/public/pwa-192x192.png');
+    const pwa512Path = path.resolve(__dirname, '../../src/client/public/pwa-512x512.png');
+
+    expect(fs.existsSync(appleIconPath)).toBe(true);
+    expect(fs.existsSync(pwa192Path)).toBe(true);
+    expect(fs.existsSync(pwa512Path)).toBe(true);
   });
 
-  it('index.html contains PWA links and iOS meta tags', () => {
+  it('index.html contains PWA links and iOS meta tags with apple-touch-icon.png', () => {
     const indexPath = path.resolve(__dirname, '../../src/client/index.html');
     const indexContent = fs.readFileSync(indexPath, 'utf8');
 
@@ -45,5 +57,6 @@ describe('PWA Configuration & Assets', () => {
     expect(indexContent).toContain('name="apple-mobile-web-app-capable"');
     expect(indexContent).toContain('name="theme-color"');
     expect(indexContent).toContain('rel="apple-touch-icon"');
+    expect(indexContent).toContain('href="/apple-touch-icon.png"');
   });
 });
