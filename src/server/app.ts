@@ -4,6 +4,7 @@ import { itemsRouter } from './routes/items.js';
 import { productsRouter } from './routes/products.js';
 import { settingsRouter } from './routes/settings.js';
 import { backupRouter } from './routes/backup.js';
+import { recipesRouter } from './routes/recipes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -16,6 +17,7 @@ export function createApp(): Express {
   app.use('/api/products', productsRouter);
   app.use('/api/settings', settingsRouter);
   app.use('/api/backup', backupRouter);
+  app.use('/api/recipes', recipesRouter);
 
   // Health check
   app.get('/api/health', (_req, res) => {
