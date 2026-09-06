@@ -1,21 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/library';
-import { X, Camera, Flashlight, AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { X, Camera, Flashlight, AlertCircle, ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import { identifyProductFromImage } from '../api.js';
+import { RecognizedProductResult } from '../types.js';
+import { compressImageFile } from '../utils/image.js';
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onBarcodeDetected: (barcode: string) => void;
+  onProductIdentified?: (product: RecognizedProductResult) => void;
 }
 
 export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   isOpen,
   onClose,
-  onBarcodeDetected
+  onBarcodeDetected,
+  onProductIdentified
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const readerRef = useRef<BrowserMultiFormatReader | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [manualCode, setManualCode] = useState('');
   const [hasCamera, setHasCamera] = useState<boolean | null>(null);
@@ -23,6 +29,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const [torchOn, setTorchOn] = useState(false);
   const [hasTorch, setHasTorch] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [isIdentifyingPhoto, setIsIdentifyingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -138,6 +146,49 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
     onBarcodeDetected(manualCode.trim());
   };
 
+  const handleSnapPhotoFromCamera = async () => {
+    if (!videoRef.current) return;
+    setIsIdentifyingPhoto(true);
+    setPhotoError(null);
+    try {
+      const video = videoRef.current;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Could not access canvas context');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+      const product = await identifyProductFromImage(dataUrl, 'image/jpeg');
+      stopCamera();
+      onProductIdentified?.(product);
+    } catch (err: any) {
+      setPhotoError(err.message || 'AI could not identify the product. Try taking another photo or typing the barcode.');
+    } finally {
+      setIsIdentifyingPhoto(false);
+    }
+  };
+
+  const handlePhotoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsIdentifyingPhoto(true);
+    setPhotoError(null);
+    try {
+      const compressed = await compressImageFile(file);
+      const product = await identifyProductFromImage(compressed, 'image/jpeg');
+      stopCamera();
+      onProductIdentified?.(product);
+    } catch (err: any) {
+      setPhotoError(err.message || 'AI could not identify the product from photo.');
+    } finally {
+      setIsIdentifyingPhoto(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -196,6 +247,47 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* AI Photo Option */}
+        <div className="px-4 py-2.5 bg-gradient-to-r from-emerald-50 to-teal-50 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-800 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Barcode missing or damaged?</span>
+            </p>
+            <p className="text-[11px] text-slate-500 truncate">Snap a photo and AI will identify it</p>
+          </div>
+
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handlePhotoFileUpload}
+          />
+
+          <button
+            type="button"
+            onClick={hasCamera ? handleSnapPhotoFromCamera : () => photoInputRef.current?.click()}
+            disabled={isIdentifyingPhoto}
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 text-white rounded-lg text-xs font-medium flex items-center gap-1.5 shrink-0 shadow-sm transition-colors"
+          >
+            {isIdentifyingPhoto ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+            ) : (
+              <Camera className="w-3.5 h-3.5 text-white" />
+            )}
+            <span>{isIdentifyingPhoto ? 'AI Identifying...' : '📷 Snap with AI'}</span>
+          </button>
+        </div>
+
+        {photoError && (
+          <div className="px-4 py-2 bg-rose-50 border-t border-rose-100 text-rose-700 text-xs flex items-center gap-1.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{photoError}</span>
+          </div>
+        )}
 
         {/* Manual Barcode Input Fallback */}
         <div className="p-4 bg-white border-t border-slate-100">

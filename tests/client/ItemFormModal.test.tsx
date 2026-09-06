@@ -109,4 +109,16 @@ describe('ItemFormModal Component', () => {
     const nameInput = screen.getByLabelText(/Product Name/i) as HTMLInputElement;
     expect(nameInput.value).toBe('Heinz Baked Beans');
   });
+
+  it('renders photo snap AI button', () => {
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Snap \/ Upload Photo/i })).toBeDefined();
+  });
 });

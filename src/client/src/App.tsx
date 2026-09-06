@@ -5,7 +5,7 @@ import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { SettingsView } from './components/SettingsView.js';
-import { PantryItem, CreateItemInput } from './types.js';
+import { PantryItem, CreateItemInput, RecognizedProductResult } from './types.js';
 import { fetchItems, fetchSettings, createItem, updateItem, deleteItem, lookupBarcode, updateSettings } from './api.js';
 
 export default function App() {
@@ -78,7 +78,7 @@ export default function App() {
   // Save (create or edit)
   const handleSaveItem = async (data: CreateItemInput) => {
     try {
-      if (editingItem) {
+      if (editingItem && editingItem.id > 0) {
         const updated = await updateItem(editingItem.id, data);
         setItems(prev => prev.map(i => (i.id === editingItem.id ? updated : i)));
       } else {
@@ -89,6 +89,7 @@ export default function App() {
       setEditingItem(null);
     } catch (err) {
       console.error('Failed to save item:', err);
+      throw err;
     }
   };
 
@@ -156,6 +157,26 @@ export default function App() {
       setSelectedIngredientForRecipe(item.id);
     }
     setCurrentTab('recipes');
+  };
+
+  const handleProductIdentified = (product: RecognizedProductResult) => {
+    setIsScannerOpen(false);
+    setEditingItem({
+      id: 0,
+      barcode: null,
+      name: product.name,
+      brand: product.brand,
+      category: product.category,
+      image_url: null,
+      quantity: product.suggested_quantity || 1,
+      unit: product.suggested_unit || 'pcs',
+      expiry_date: product.expiry_date || null,
+      low_stock_threshold: null,
+      notes: null,
+      created_at: '',
+      updated_at: ''
+    });
+    setIsItemModalOpen(true);
   };
 
   return (
@@ -249,6 +270,7 @@ export default function App() {
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onBarcodeDetected={handleBarcodeScanned}
+        onProductIdentified={handleProductIdentified}
       />
     </div>
   );

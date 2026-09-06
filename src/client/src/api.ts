@@ -46,6 +46,23 @@ export async function lookupBarcode(barcode: string): Promise<ProductLookupResul
   return res.json();
 }
 
+export async function identifyProductFromImage(
+  imageBase64: string,
+  mimeType = 'image/jpeg'
+): Promise<RecognizedProductResult> {
+  const res = await fetch(`${API_BASE}/products/identify-image`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: imageBase64, mimeType })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to identify product from image' }));
+    throw new Error(err.message || err.error || 'Failed to identify product from image');
+  }
+  const data = await res.json();
+  return data.product;
+}
+
 export async function fetchRecipeSuggestions(ingredientIds?: number[]): Promise<SuggestedRecipeResult> {
   const res = await fetch(`${API_BASE}/recipes/suggest`, {
     method: 'POST',

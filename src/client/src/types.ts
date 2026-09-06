@@ -27,6 +27,15 @@ export interface ProductLookupResult {
   suggested_unit: string;
 }
 
+export interface RecognizedProductResult {
+  name: string;
+  brand: string | null;
+  category: string | null;
+  suggested_quantity: number;
+  suggested_unit: string;
+  expiry_date: string | null;
+}
+
 export interface RecipeItem {
   title: string;
   description: string;

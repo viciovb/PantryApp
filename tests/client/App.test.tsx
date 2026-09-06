@@ -47,4 +47,125 @@ describe('App Shell & Navigation', () => {
 
     expect(screen.getByText(/Your Pantry is Empty|What Can I Cook/i)).toBeDefined();
   });
+
+  it('opens add modal, enters item and saves it via POST', async () => {
+    let postBody: any = null;
+    global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      if (opts?.method === 'POST' && url.includes('/api/items')) {
+        postBody = JSON.parse(opts.body);
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ id: 1, ...postBody, created_at: '', updated_at: '' })
+        });
+      }
+      if (url.includes('/api/items')) {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url.includes('/api/settings')) {
+        return Promise.resolve({ ok: true, json: async () => ({ default_low_stock_threshold: '1' }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    const addBtn = screen.getAllByRole('button', { name: /Add \/ Scan Item/i })[0];
+    await act(async () => {
+      fireEvent.click(addBtn);
+    });
+
+    const nameInput = screen.getByLabelText(/Product Name/i);
+    await act(async () => {
+      fireEvent.change(nameInput, { target: { value: 'Organic Eggs' } });
+    });
+
+    const saveBtn = screen.getByRole('button', { name: /Save to Pantry/i });
+    await act(async () => {
+      fireEvent.click(saveBtn);
+    });
+
+    expect(postBody).not.toBeNull();
+    expect(postBody.name).toBe('Organic Eggs');
+  });
+
+  it('correctly creates new item via POST when editingItem has id 0 (e.g. from barcode scan)', async () => {
+    let methodCalled = '';
+    let postBody: any = null;
+
+    global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      if (url.includes('/api/items') && opts?.method === 'POST') {
+        methodCalled = 'POST';
+        postBody = JSON.parse(opts.body);
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ id: 2, ...postBody, created_at: '', updated_at: '' })
+        });
+      }
+      if (url.includes('/api/items/0') && opts?.method === 'PUT') {
+        methodCalled = 'PUT_0';
+        return Promise.resolve({
+          ok: false,
+          status: 404,
+          json: async () => ({ error: 'Not found' })
+        });
+      }
+      if (url.includes('/api/items')) {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url.includes('/api/settings')) {
+        return Promise.resolve({ ok: true, json: async () => ({ default_low_stock_threshold: '1' }) });
+      }
+      if (url.includes('/api/products/lookup/5000128000000')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            found: true,
+            barcode: '5000128000000',
+            name: 'Scanned Baked Beans',
+            suggested_quantity: 1,
+            suggested_unit: 'cans'
+          })
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    // Click Add / Scan Item button
+    const addBtn = screen.getAllByRole('button', { name: /Add \/ Scan Item/i })[0];
+    await act(async () => {
+      fireEvent.click(addBtn);
+    });
+
+    // Click Scan button inside the ItemFormModal
+    const scanBtn = screen.getByRole('button', { name: /Scan Barcode Camera/i });
+    await act(async () => {
+      fireEvent.click(scanBtn);
+    });
+
+    // Enter barcode manually in the scanner modal
+    const barcodeInput = screen.getByPlaceholderText(/e\.g\. 5000128000000/i);
+    await act(async () => {
+      fireEvent.change(barcodeInput, { target: { value: '5000128000000' } });
+    });
+
+    const submitBarcodeBtn = screen.getByRole('button', { name: /Submit/i });
+    await act(async () => {
+      fireEvent.click(submitBarcodeBtn);
+    });
+
+    // Now ItemFormModal should open with "Scanned Baked Beans" and id: 0
+    const saveBtn = await screen.findByRole('button', { name: /Save to Pantry/i });
+    await act(async () => {
+      fireEvent.click(saveBtn);
+    });
+
+    expect(methodCalled).toBe('POST');
+    expect(postBody.name).toBe('Scanned Baked Beans');
+  });
 });

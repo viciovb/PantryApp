@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2 } from 'lucide-react';
 import { PantryItem, CreateItemInput } from '../types.js';
-import { lookupBarcode } from '../api.js';
+import { lookupBarcode, identifyProductFromImage } from '../api.js';
+import { compressImageFile } from '../utils/image.js';
 
 interface ItemFormModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   onSave,
   onOpenScanner
 }) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('');
   const [barcode, setBarcode] = useState('');
   const [brand, setBrand] = useState('');
@@ -46,6 +48,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const [isLookingUp, setIsLookingUp] = useState(false);
+  const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [lookupFeedback, setLookupFeedback] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
   const handleAutoFill = async (codeToLookup?: string) => {
@@ -112,6 +116,40 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
   if (!isOpen) return null;
 
+  const handlePhotoCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsAnalyzingPhoto(true);
+    setError(null);
+    setLookupFeedback(null);
+
+    try {
+      const compressedBase64 = await compressImageFile(file);
+      const result = await identifyProductFromImage(compressedBase64, 'image/jpeg');
+
+      if (result.name) setName(result.name);
+      if (result.brand) setBrand(result.brand);
+      if (result.category) setCategory(result.category);
+      if (result.suggested_quantity) setQuantity(result.suggested_quantity);
+      if (result.suggested_unit) setUnit(result.suggested_unit);
+      if (result.expiry_date) setExpiryDate(result.expiry_date);
+
+      setLookupFeedback({
+        type: 'success',
+        text: `AI identified "${result.name}" from packaging!`
+      });
+    } catch (err: any) {
+      setLookupFeedback({
+        type: 'error',
+        text: err.message || 'Failed to identify product from photo. You can enter details manually.'
+      });
+    } finally {
+      setIsAnalyzingPhoto(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
   const handleAddDays = (days: number) => {
     const target = new Date();
     target.setDate(target.getDate() + days);
@@ -124,7 +162,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     setExpiryDate(target.toISOString().split('T')[0]);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError('Product name is required');
@@ -134,18 +172,26 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     const parsedQty = typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1;
     const parsedThreshold = lowStockThreshold !== '' ? parseFloat(String(lowStockThreshold)) : null;
 
-    onSave({
-      name: name.trim(),
-      barcode: barcode.trim() || null,
-      brand: brand.trim() || null,
-      category: category.trim() || null,
-      image_url: imageUrl.trim() || null,
-      quantity: parsedQty,
-      unit: unit || 'pcs',
-      expiry_date: expiryDate || null,
-      low_stock_threshold: !isNaN(parsedThreshold as number) ? parsedThreshold : null,
-      notes: notes.trim() || null
-    });
+    setIsSaving(true);
+    setError(null);
+    try {
+      await onSave({
+        name: name.trim(),
+        barcode: barcode.trim() || null,
+        brand: brand.trim() || null,
+        category: category.trim() || null,
+        image_url: imageUrl.trim() || null,
+        quantity: parsedQty,
+        unit: unit || 'pcs',
+        expiry_date: expiryDate || null,
+        low_stock_threshold: !isNaN(parsedThreshold as number) ? parsedThreshold : null,
+        notes: notes.trim() || null
+      });
+    } catch (err: any) {
+      setError(err.message || 'Failed to save item. Please check your connection.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -154,7 +200,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <h2 className="text-lg font-bold text-slate-900">
-            {item ? 'Edit Pantry Item' : 'Add New Item'}
+            {item && item.id > 0 ? 'Edit Pantry Item' : 'Add New Item'}
           </h2>
           <button
             onClick={onClose}
@@ -173,59 +219,101 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             </div>
           )}
 
-          {/* Barcode & Scan trigger & Auto-fill */}
-          <div>
-            <label htmlFor="barcode-input" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Barcode (UK / EAN-13)
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="barcode-input"
-                type="text"
-                value={barcode}
-                onChange={e => setBarcode(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAutoFill();
-                  }
-                }}
-                placeholder="e.g. 5051007000000"
-                className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
-              />
+          {/* Smart Auto-fill Options: AI Photo & Barcode */}
+          <div className="p-3.5 bg-slate-50/90 rounded-xl border border-slate-200/80 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
+                Instant Auto-Fill Options
+              </span>
+              <span className="text-[10px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
+                AI & Barcodes
+              </span>
+            </div>
+
+            {/* Hidden file input for photo capture */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={handlePhotoCapture}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {/* Photo snap button */}
               <button
                 type="button"
-                onClick={() => handleAutoFill()}
-                disabled={!barcode.trim() || isLookingUp}
-                className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 text-emerald-700 border border-emerald-200 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
-                title="Lookup and auto-fill product details from online databases"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isAnalyzingPhoto}
+                className="w-full px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50"
               >
-                {isLookingUp ? (
-                  <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
+                {isAnalyzingPhoto ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
                 ) : (
-                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                  <Camera className="w-4 h-4 text-white" />
                 )}
-                <span>Auto-fill</span>
+                <span>{isAnalyzingPhoto ? 'AI Analyzing Photo...' : '📷 Snap / Upload Photo (AI)'}</span>
               </button>
+
+              {/* Barcode scanner button */}
               {onOpenScanner && (
                 <button
                   type="button"
                   onClick={onOpenScanner}
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
-                  title="Open Camera Scanner"
+                  className="w-full px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   <Scan className="w-4 h-4 text-emerald-600" />
-                  <span>Scan</span>
+                  <span>Scan Barcode Camera</span>
                 </button>
               )}
             </div>
+
+            {/* Manual Barcode input row */}
+            <div>
+              <label htmlFor="barcode-input" className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
+                Barcode (UK / EAN-13)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="barcode-input"
+                  type="text"
+                  value={barcode}
+                  onChange={e => setBarcode(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAutoFill();
+                    }
+                  }}
+                  placeholder="Or enter barcode (e.g. 5051007000000)"
+                  className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleAutoFill()}
+                  disabled={!barcode.trim() || isLookingUp}
+                  className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors shrink-0"
+                  title="Lookup barcode online"
+                >
+                  {isLookingUp ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  )}
+                  <span>Auto-fill</span>
+                </button>
+              </div>
+            </div>
+
             {lookupFeedback && (
-              <div className={`mt-1.5 text-xs flex items-center gap-1.5 ${
+              <div className={`text-xs flex items-center gap-1.5 ${
                 lookupFeedback.type === 'success' ? 'text-emerald-700 font-medium' :
                 lookupFeedback.type === 'warning' ? 'text-amber-700' : 'text-rose-600'
               }`}>
-                {lookupFeedback.type === 'success' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
-                {lookupFeedback.type === 'warning' && <AlertCircle className="w-3.5 h-3.5 text-amber-600" />}
+                {lookupFeedback.type === 'success' && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                {lookupFeedback.type === 'warning' && <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                {lookupFeedback.type === 'error' && <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
                 <span>{lookupFeedback.text}</span>
               </div>
             )}
@@ -427,9 +515,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm transition-colors"
+              disabled={isSaving}
+              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 rounded-lg shadow-sm transition-colors flex items-center gap-2"
             >
-              Save to Pantry
+              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{isSaving ? 'Saving...' : 'Save to Pantry'}</span>
             </button>
           </div>
         </form>
