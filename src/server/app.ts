@@ -1,0 +1,26 @@
+import express, { Express } from 'express';
+import cors from 'cors';
+import { itemsRouter } from './routes/items.js';
+import { productsRouter } from './routes/products.js';
+import { settingsRouter } from './routes/settings.js';
+import { backupRouter } from './routes/backup.js';
+
+export function createApp(): Express {
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json({ limit: '10mb' }));
+
+  // API Routes
+  app.use('/api/items', itemsRouter);
+  app.use('/api/products', productsRouter);
+  app.use('/api/settings', settingsRouter);
+  app.use('/api/backup', backupRouter);
+
+  // Health check
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  return app;
+}
