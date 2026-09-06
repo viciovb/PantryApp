@@ -39,4 +39,4 @@ EXPOSE 3000
 
 VOLUME ["/app/data"]
 
-CMD ["node", "dist/server/index.js"]
+CMD ["node", "--experimental-sqlite", "dist/server/index.js"]
