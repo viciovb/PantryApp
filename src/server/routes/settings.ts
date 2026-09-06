@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { getAllSettings, setSetting } from '../db/settings.js';
+import { getAllSettings, setSetting, regenerateAlexaApiKey } from '../db/settings.js';
 import { restartTelegramServices } from '../services/telegramScheduler.js';
 
 export const settingsRouter = Router();
@@ -8,6 +8,12 @@ export const settingsRouter = Router();
 settingsRouter.get('/', (_req: Request, res: Response) => {
   const settings = getAllSettings();
   res.json(settings);
+});
+
+// POST /api/settings/regenerate-alexa-key
+settingsRouter.post('/regenerate-alexa-key', (_req: Request, res: Response) => {
+  const newKey = regenerateAlexaApiKey();
+  res.json({ alexa_api_key: newKey });
 });
 
 // PUT /api/settings
