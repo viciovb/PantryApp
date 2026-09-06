@@ -1,0 +1,75 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { ItemFormModal } from '../../src/client/src/components/ItemFormModal.js';
+
+describe('ItemFormModal Component', () => {
+  it('renders form fields for adding a pantry item', () => {
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/Product Name/i)).toBeDefined();
+    expect(screen.getByLabelText(/Quantity/i)).toBeDefined();
+    expect(screen.getByLabelText(/Unit/i)).toBeDefined();
+    expect(screen.getByLabelText(/Expiry Date/i)).toBeDefined();
+  });
+
+  it('submits form with entered data', async () => {
+    const handleSave = vi.fn();
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={handleSave}
+      />
+    );
+
+    const nameInput = screen.getByLabelText(/Product Name/i);
+    const quantityInput = screen.getByLabelText(/Quantity/i);
+    const unitSelect = screen.getByLabelText(/Unit/i);
+
+    await act(async () => {
+      fireEvent.change(nameInput, { target: { value: 'Heinz Baked Beans' } });
+      fireEvent.change(quantityInput, { target: { value: '4' } });
+      fireEvent.change(unitSelect, { target: { value: 'cans' } });
+    });
+
+    const submitBtn = screen.getByRole('button', { name: /Save to Pantry/i });
+    await act(async () => {
+      fireEvent.click(submitBtn);
+    });
+
+    expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Heinz Baked Beans',
+      quantity: 4,
+      unit: 'cans'
+    }));
+  });
+
+  it('adds quick expiry dates when shortcut buttons are clicked', async () => {
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    const dateInput = screen.getByLabelText(/Expiry Date/i) as HTMLInputElement;
+    const plusWeekBtn = screen.getByRole('button', { name: /\+1 Week/i });
+
+    await act(async () => {
+      fireEvent.click(plusWeekBtn);
+    });
+
+    expect(dateInput.value).not.toBe('');
+  });
+});
