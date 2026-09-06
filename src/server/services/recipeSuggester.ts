@@ -1,7 +1,7 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getDatabase } from '../db/index.js';
 import { getItems, PantryItem } from '../db/items.js';
 import { getSetting } from '../db/settings.js';
+import { generateContentWithFallback } from './geminiClient.js';
 
 export interface RecipeItem {
   title: string;
@@ -157,9 +157,6 @@ export async function suggestRecipes(preferredIds?: number[]): Promise<Suggested
 
   if (apiKey) {
     try {
-      const ai = new GoogleGenerativeAI(apiKey);
-      const model = ai.getGenerativeModel({ model: 'gemini-1.5-flash' });
-
       const prompt = `You are an expert UK home cook. Suggest exactly 5 delicious recipes tailored for a British household that use some or all of the following pantry ingredients:
 ${selectedItems.map(i => `- ${i.name} (${i.quantity} ${i.unit})`).join('\n')}
 
@@ -177,8 +174,7 @@ JSON format:
   { "title": "...", "description": "...", "prep_time": "...", "ingredients_used": ["..."] }
 ]`;
 
-      const response = await model.generateContent(prompt);
-      const text = response.response.text().trim();
+      const text = (await generateContentWithFallback(apiKey, prompt)).trim();
       const cleaned = text.replace(/^```json/i, '').replace(/^```/i, '').replace(/```$/, '').trim();
 
       const parsed = JSON.parse(cleaned);

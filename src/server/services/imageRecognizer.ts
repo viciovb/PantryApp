@@ -1,5 +1,5 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getSetting } from '../db/settings.js';
+import { generateContentWithFallback } from './geminiClient.js';
 
 export interface IdentifiedProduct {
   name: string;
@@ -30,9 +30,6 @@ export async function identifyProductImage(
     cleanData = dataUrlMatch[2];
   }
 
-  const ai = new GoogleGenerativeAI(apiKey);
-  const model = ai.getGenerativeModel({ model: 'gemini-1.5-flash' });
-
   const prompt = `You are an expert UK pantry and supermarket inventory assistant.
 Analyze this photo of a product, food packaging, bottle, box, produce, or supermarket receipt.
 
@@ -61,8 +58,7 @@ Return ONLY valid JSON with NO markdown backticks or commentary:
     }
   };
 
-  const response = await model.generateContent([prompt, imagePart]);
-  const text = response.response.text().trim();
+  const text = (await generateContentWithFallback(apiKey, [prompt, imagePart])).trim();
 
   // Strip markdown code fences if present
   const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
