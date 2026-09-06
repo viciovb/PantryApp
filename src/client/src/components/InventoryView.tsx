@@ -26,6 +26,7 @@ interface InventoryViewProps {
   onDeleteItem: (id: number) => void;
   onCookWithItem: (item?: PantryItem) => void;
   onOpenAddModal: () => void;
+  onLogWasteOrConsumption?: (item: PantryItem) => void;
 }
 
 export const InventoryView: React.FC<InventoryViewProps> = ({
@@ -35,7 +36,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onEditItem,
   onDeleteItem,
   onCookWithItem,
-  onOpenAddModal
+  onOpenAddModal,
+  onLogWasteOrConsumption
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
@@ -492,6 +494,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         onEdit={onEditItem}
                         onDelete={onDeleteItem}
                         onCookWithThis={onCookWithItem}
+                        onLogWasteOrConsumption={onLogWasteOrConsumption}
                       />
                     ))}
                   </div>
@@ -511,6 +514,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 onEdit={onEditItem}
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
+                onLogWasteOrConsumption={onLogWasteOrConsumption}
               />
             ))}
           </div>

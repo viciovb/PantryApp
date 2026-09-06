@@ -46,4 +46,39 @@ describe('SettingsView Component', () => {
       default_low_stock_threshold: '3'
     }));
   });
+
+  it('renders Telegram alert settings and saves bot credentials', async () => {
+    const handleSave = vi.fn();
+    render(
+      <SettingsView
+        settings={{
+          default_low_stock_threshold: '1',
+          telegram_enabled: 'true',
+          telegram_bot_token: '123456:bot-token',
+          telegram_chat_id: '998877',
+          telegram_alert_days: '3'
+        }}
+        onSaveSettings={handleSave}
+        onRestoreComplete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Notifiche Scadenze Telegram/i)).toBeDefined();
+    const tokenInput = screen.getByLabelText(/Telegram Bot Token/i) as HTMLInputElement;
+    const chatIdInput = screen.getByLabelText(/Telegram Chat ID/i) as HTMLInputElement;
+
+    expect(tokenInput.value).toBe('123456:bot-token');
+    expect(chatIdInput.value).toBe('998877');
+
+    const saveTelegramBtn = screen.getByRole('button', { name: /Salva Configurazione Telegram/i });
+    await act(async () => {
+      fireEvent.click(saveTelegramBtn);
+    });
+
+    expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({
+      telegram_enabled: 'true',
+      telegram_bot_token: '123456:bot-token',
+      telegram_chat_id: '998877'
+    }));
+  });
 });

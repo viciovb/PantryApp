@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, Clock, AlertTriangle, Sparkles, Plus, Minus, Edit2, Trash2 } from 'lucide-react';
+import { Package, Clock, AlertTriangle, Sparkles, Plus, Minus, Edit2, Trash2, Utensils } from 'lucide-react';
 import { PantryItem, LOCATION_ICONS } from '../types.js';
 
 interface ItemCardProps {
@@ -9,6 +9,7 @@ interface ItemCardProps {
   onEdit: (item: PantryItem) => void;
   onDelete: (id: number) => void;
   onCookWithThis?: (item: PantryItem) => void;
+  onLogWasteOrConsumption?: (item: PantryItem) => void;
 }
 
 export function getExpiryStatus(expiryDateStr: string | null): {
@@ -79,7 +80,8 @@ export const ItemCard: React.FC<ItemCardProps> = ({
   onUpdateQuantity,
   onEdit,
   onDelete,
-  onCookWithThis
+  onCookWithThis,
+  onLogWasteOrConsumption
 }) => {
   const threshold = item.low_stock_threshold !== null && item.low_stock_threshold !== undefined
     ? item.low_stock_threshold
@@ -190,6 +192,17 @@ export const ItemCard: React.FC<ItemCardProps> = ({
               title="Find AI recipes with this item"
             >
               <Sparkles className="w-4 h-4" />
+            </button>
+          )}
+
+          {onLogWasteOrConsumption && (
+            <button
+              onClick={() => onLogWasteOrConsumption(item)}
+              className="p-1.5 text-slate-400 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-lg transition-colors"
+              title="Registra Consumo o Spreco"
+              aria-label="Registra Consumo o Spreco"
+            >
+              <Utensils className="w-3.5 h-3.5" />
             </button>
           )}
 

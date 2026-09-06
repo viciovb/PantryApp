@@ -54,6 +54,41 @@ export interface CreateShoppingItemInput {
   is_checked?: boolean | number;
 }
 
+export interface WasteLog {
+  id: number;
+  item_id: number | null;
+  name: string;
+  category: string | null;
+  location: string | null;
+  quantity: number;
+  unit: string;
+  action: 'consumed' | 'wasted';
+  reason: string | null;
+  logged_at: string;
+}
+
+export interface CreateWasteLogInput {
+  item_id?: number | null;
+  name: string;
+  category?: string | null;
+  location?: string | null;
+  quantity?: number;
+  unit?: string;
+  action: 'consumed' | 'wasted';
+  reason?: string | null;
+}
+
+export interface WasteStats {
+  totalLogged: number;
+  consumedCount: number;
+  wastedCount: number;
+  wasteRate: number;
+  savedRate: number;
+  reasonsBreakdown: Array<{ reason: string; count: number }>;
+  categoriesBreakdown: Array<{ category: string; count: number }>;
+  recentLogs: WasteLog[];
+}
+
 
 
 export interface ProductLookupResult {
@@ -98,5 +133,10 @@ export interface SuggestedRecipeResult {
 export interface AppSettings {
   default_low_stock_threshold?: string;
   gemini_api_key?: string;
+  telegram_bot_token?: string;
+  telegram_chat_id?: string;
+  telegram_enabled?: string;
+  telegram_alert_days?: string;
+  telegram_last_alert_at?: string;
   [key: string]: string | undefined;
 }

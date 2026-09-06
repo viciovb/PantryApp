@@ -1,4 +1,15 @@
-import { PantryItem, CreateItemInput, ProductLookupResult, SuggestedRecipeResult, AppSettings, ShoppingItem, CreateShoppingItemInput } from './types.js';
+import {
+  PantryItem,
+  CreateItemInput,
+  ProductLookupResult,
+  SuggestedRecipeResult,
+  AppSettings,
+  ShoppingItem,
+  CreateShoppingItemInput,
+  WasteLog,
+  CreateWasteLogInput,
+  WasteStats
+} from './types.js';
 
 const API_BASE = '/api';
 
@@ -160,6 +171,78 @@ export async function restockShoppingItemToPantry(id: number): Promise<{ success
     method: 'POST'
   });
   if (!res.ok) throw new Error('Failed to restock item to pantry');
+  return res.json();
+}
+
+export async function getTelegramStatus(): Promise<{
+  enabled: boolean;
+  hasToken: boolean;
+  hasChatId: boolean;
+  alertDays: number;
+  lastAlertAt: string | null;
+}> {
+  const res = await fetch(`${API_BASE}/telegram/status`);
+  if (!res.ok) throw new Error('Failed to fetch Telegram status');
+  return res.json();
+}
+
+export async function testTelegram(token?: string, chatId?: string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/telegram/test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, chatId })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to send Telegram test message');
+  }
+  return data;
+}
+
+export async function triggerTelegramAlerts(
+  token?: string,
+  chatId?: string,
+  daysAhead?: number
+): Promise<{ sent: boolean; message: string; count: number }> {
+  const res = await fetch(`${API_BASE}/telegram/send-alerts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, chatId, daysAhead })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || data.error || 'Failed to send Telegram expiry alerts');
+  }
+  return data;
+}
+
+export async function logWaste(input: CreateWasteLogInput): Promise<WasteLog> {
+  const res = await fetch(`${API_BASE}/waste`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  });
+  if (!res.ok) {
+    const data = await res.json();
+    throw new Error(data.error || 'Failed to log consumption/waste');
+  }
+  return res.json();
+}
+
+export async function getWasteLogs(options?: { limit?: number; action?: 'consumed' | 'wasted' }): Promise<WasteLog[]> {
+  const params = new URLSearchParams();
+  if (options?.limit) params.append('limit', options.limit.toString());
+  if (options?.action) params.append('action', options.action);
+
+  const url = `${API_BASE}/waste${params.toString() ? `?${params.toString()}` : ''}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Failed to fetch waste logs');
+  return res.json();
+}
+
+export async function getWasteStats(): Promise<WasteStats> {
+  const res = await fetch(`${API_BASE}/waste/stats`);
+  if (!res.ok) throw new Error('Failed to fetch waste statistics');
   return res.json();
 }
 

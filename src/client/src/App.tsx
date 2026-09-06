@@ -7,7 +7,16 @@ import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { SettingsView } from './components/SettingsView.js';
-import { PantryItem, CreateItemInput, RecognizedProductResult, ShoppingItem, CreateShoppingItemInput } from './types.js';
+import { WasteLogModal } from './components/WasteLogModal.js';
+import {
+  PantryItem,
+  CreateItemInput,
+  RecognizedProductResult,
+  ShoppingItem,
+  CreateShoppingItemInput,
+  WasteStats,
+  CreateWasteLogInput
+} from './types.js';
 import {
   fetchItems,
   fetchSettings,
@@ -22,7 +31,9 @@ import {
   deleteShoppingItem,
   clearCompletedShoppingItems,
   autoGenerateShoppingList,
-  restockShoppingItemToPantry
+  restockShoppingItemToPantry,
+  logWaste,
+  getWasteStats
 } from './api.js';
 import { getInitialTheme, applyTheme, Theme } from './utils/theme.js';
 
@@ -50,17 +61,24 @@ export default function App() {
   // Preselected ingredient for recipes
   const [selectedIngredientForRecipe, setSelectedIngredientForRecipe] = useState<number | null>(null);
 
+  // Waste & Consumption tracking
+  const [wasteStats, setWasteStats] = useState<WasteStats | null>(null);
+  const [wasteModalItem, setWasteModalItem] = useState<PantryItem | null>(null);
+  const [isWasteModalOpen, setIsWasteModalOpen] = useState(false);
+
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [fetchedItems, fetchedSettings, fetchedShopping] = await Promise.all([
+      const [fetchedItems, fetchedSettings, fetchedShopping, fetchedStats] = await Promise.all([
         fetchItems(),
         fetchSettings(),
-        fetchShoppingList().catch(() => [])
+        fetchShoppingList().catch(() => []),
+        getWasteStats().catch(() => null)
       ]);
       setItems(fetchedItems);
       setSettings(fetchedSettings as Record<string, string>);
       setShoppingList(Array.isArray(fetchedShopping) ? fetchedShopping : []);
+      setWasteStats(fetchedStats);
     } catch (err) {
       console.error('Failed to load data:', err);
     } finally {
@@ -74,10 +92,37 @@ export default function App() {
 
   const defaultThreshold = parseFloat(settings.default_low_stock_threshold || '1');
 
+  // Open waste/consumption log modal
+  const handleOpenWasteModal = (item: PantryItem) => {
+    setWasteModalItem(item);
+    setIsWasteModalOpen(true);
+  };
+
+  // Confirm waste or consumption
+  const handleConfirmWaste = async (wasteData: CreateWasteLogInput | null) => {
+    if (!wasteModalItem) return;
+    try {
+      if (wasteData) {
+        await logWaste(wasteData);
+        getWasteStats().then(setWasteStats).catch(console.error);
+      }
+      await deleteItem(wasteModalItem.id);
+      setItems(prev => prev.filter(i => i.id !== wasteModalItem.id));
+    } catch (err) {
+      console.error('Failed to process waste/consumption:', err);
+    }
+  };
+
   // Quantity quick update (+ / -)
   const handleUpdateQuantity = async (id: number, delta: number) => {
     const item = items.find(i => i.id === id);
     if (!item) return;
+
+    if (item.quantity + delta <= 0) {
+      // Reached zero -> offer to log consumption/waste
+      handleOpenWasteModal(item);
+      return;
+    }
 
     const newQty = Math.max(0, Math.round((item.quantity + delta) * 100) / 100);
     try {
@@ -88,14 +133,11 @@ export default function App() {
     }
   };
 
-  // Delete item
-  const handleDeleteItem = async (id: number) => {
-    if (!window.confirm('Are you sure you want to remove this item from your pantry?')) return;
-    try {
-      await deleteItem(id);
-      setItems(prev => prev.filter(i => i.id !== id));
-    } catch (err) {
-      console.error('Failed to delete item:', err);
+  // Delete item: trigger waste modal for choice
+  const handleDeleteItem = (id: number) => {
+    const item = items.find(i => i.id === id);
+    if (item) {
+      handleOpenWasteModal(item);
     }
   };
 
@@ -280,6 +322,7 @@ export default function App() {
           <Dashboard
             items={items}
             defaultThreshold={defaultThreshold}
+            wasteStats={wasteStats}
             onUpdateQuantity={handleUpdateQuantity}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
@@ -288,6 +331,7 @@ export default function App() {
               setEditingItem(null);
               setIsItemModalOpen(true);
             }}
+            onLogWasteOrConsumption={handleOpenWasteModal}
           />
         )}
 
@@ -303,6 +347,7 @@ export default function App() {
               setEditingItem(null);
               setIsItemModalOpen(true);
             }}
+            onLogWasteOrConsumption={handleOpenWasteModal}
           />
         )}
 
@@ -359,6 +404,17 @@ export default function App() {
         onClose={() => setIsScannerOpen(false)}
         onBarcodeDetected={handleBarcodeScanned}
         onProductIdentified={handleProductIdentified}
+      />
+
+      {/* Food Waste & Consumption Modal */}
+      <WasteLogModal
+        isOpen={isWasteModalOpen}
+        item={wasteModalItem}
+        onClose={() => {
+          setIsWasteModalOpen(false);
+          setWasteModalItem(null);
+        }}
+        onConfirm={handleConfirmWaste}
       />
     </div>
   );

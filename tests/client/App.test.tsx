@@ -22,6 +22,24 @@ describe('App Shell & Navigation', () => {
           json: async () => ({ default_low_stock_threshold: '1' })
         });
       }
+      if (url.includes('/api/shopping-list')) {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url.includes('/api/waste/stats')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            totalLogged: 0,
+            consumedCount: 0,
+            wastedCount: 0,
+            wasteRate: 0,
+            savedRate: 100,
+            reasonsBreakdown: [],
+            categoriesBreakdown: [],
+            recentLogs: []
+          })
+        });
+      }
       return Promise.resolve({ ok: true, json: async () => ({}) });
     });
   });
@@ -63,6 +81,24 @@ describe('App Shell & Navigation', () => {
       }
       if (url.includes('/api/settings')) {
         return Promise.resolve({ ok: true, json: async () => ({ default_low_stock_threshold: '1' }) });
+      }
+      if (url.includes('/api/shopping-list')) {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url.includes('/api/waste/stats')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            totalLogged: 0,
+            consumedCount: 0,
+            wastedCount: 0,
+            wasteRate: 0,
+            savedRate: 100,
+            reasonsBreakdown: [],
+            categoriesBreakdown: [],
+            recentLogs: []
+          })
+        });
       }
       return Promise.resolve({ ok: true, json: async () => ({}) });
     });
@@ -116,6 +152,24 @@ describe('App Shell & Navigation', () => {
       }
       if (url.includes('/api/settings')) {
         return Promise.resolve({ ok: true, json: async () => ({ default_low_stock_threshold: '1' }) });
+      }
+      if (url.includes('/api/shopping-list')) {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url.includes('/api/waste/stats')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            totalLogged: 0,
+            consumedCount: 0,
+            wastedCount: 0,
+            wasteRate: 0,
+            savedRate: 100,
+            reasonsBreakdown: [],
+            categoriesBreakdown: [],
+            recentLogs: []
+          })
+        });
       }
       if (url.includes('/api/products/lookup/5000128000000')) {
         return Promise.resolve({

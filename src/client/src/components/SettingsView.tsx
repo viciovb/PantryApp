@@ -9,10 +9,14 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  RefreshCw
+  RefreshCw,
+  Bell,
+  BellRing,
+  Send,
+  HelpCircle
 } from 'lucide-react';
 import { AppSettings } from '../types.js';
-import { exportBackup, importBackup } from '../api.js';
+import { exportBackup, importBackup, testTelegram, triggerTelegramAlerts } from '../api.js';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -31,6 +35,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Telegram Alert States
+  const [telegramEnabled, setTelegramEnabled] = useState(false);
+  const [telegramToken, setTelegramToken] = useState('');
+  const [telegramChatId, setTelegramChatId] = useState('');
+  const [telegramAlertDays, setTelegramAlertDays] = useState('3');
+  const [showTelegramToken, setShowTelegramToken] = useState(false);
+  const [testingTelegram, setTestingTelegram] = useState(false);
+  const [triggeringAlerts, setTriggeringAlerts] = useState(false);
+  const [telegramFeedback, setTelegramFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   // Backup & Restore states
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -41,6 +55,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (settings) {
       setDefaultThreshold(settings.default_low_stock_threshold || '1');
       setGeminiApiKey(settings.gemini_api_key || '');
+      setTelegramEnabled(settings.telegram_enabled === 'true');
+      setTelegramToken(settings.telegram_bot_token || '');
+      setTelegramChatId(settings.telegram_chat_id || '');
+      setTelegramAlertDays(settings.telegram_alert_days || '3');
     }
   }, [settings]);
 
@@ -50,7 +68,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setSaving(true);
       await onSaveSettings({
         default_low_stock_threshold: defaultThreshold,
-        gemini_api_key: geminiApiKey.trim()
+        gemini_api_key: geminiApiKey.trim(),
+        telegram_enabled: telegramEnabled ? 'true' : 'false',
+        telegram_bot_token: telegramToken.trim(),
+        telegram_chat_id: telegramChatId.trim(),
+        telegram_alert_days: telegramAlertDays
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -58,6 +80,41 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       // ignore
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestTelegram = async () => {
+    try {
+      setTestingTelegram(true);
+      setTelegramFeedback(null);
+      const res = await testTelegram(telegramToken.trim(), telegramChatId.trim());
+      setTelegramFeedback({ type: 'success', text: res.message || 'Messaggio di prova inviato con successo!' });
+    } catch (err: any) {
+      setTelegramFeedback({ type: 'error', text: err.message || 'Invio del messaggio di test fallito.' });
+    } finally {
+      setTestingTelegram(false);
+    }
+  };
+
+  const handleTriggerAlertsNow = async () => {
+    try {
+      setTriggeringAlerts(true);
+      setTelegramFeedback(null);
+      const res = await triggerTelegramAlerts(
+        telegramToken.trim(),
+        telegramChatId.trim(),
+        parseInt(telegramAlertDays, 10)
+      );
+      setTelegramFeedback({
+        type: 'success',
+        text: res.sent
+          ? `Avviso inviato a Telegram per ${res.count} prodotto/i!`
+          : `Nessun avviso inviato: ${res.message}`
+      });
+    } catch (err: any) {
+      setTelegramFeedback({ type: 'error', text: err.message || 'Errore durante la verifica scadenze.' });
+    } finally {
+      setTriggeringAlerts(false);
     }
   };
 
@@ -218,6 +275,156 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
       </form>
+
+      {/* Telegram Expiry Alert Bot Section */}
+      <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
+          <div className="flex items-center gap-2">
+            <BellRing className="w-5 h-5 text-sky-500" />
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Notifiche Scadenze Telegram</h3>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={telegramEnabled}
+              onChange={e => setTelegramEnabled(e.target.checked)}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
+            <span className="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {telegramEnabled ? 'Attivo' : 'Disattivato'}
+            </span>
+          </label>
+        </div>
+
+        {telegramFeedback && (
+          <div
+            className={`p-3.5 rounded-xl text-xs sm:text-sm flex items-center gap-2 ${
+              telegramFeedback.type === 'success'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200'
+            }`}
+          >
+            {telegramFeedback.type === 'success' ? (
+              <Check className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            )}
+            <span>{telegramFeedback.text}</span>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Bot Token */}
+            <div>
+              <label htmlFor="telegram-token-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                Telegram Bot Token
+              </label>
+              <div className="relative">
+                <input
+                  id="telegram-token-input"
+                  type={showTelegramToken ? 'text' : 'password'}
+                  value={telegramToken}
+                  onChange={e => setTelegramToken(e.target.value)}
+                  placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
+                  className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowTelegramToken(!showTelegramToken)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  {showTelegramToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Chat ID */}
+            <div>
+              <label htmlFor="telegram-chat-id-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                Telegram Chat ID
+              </label>
+              <input
+                id="telegram-chat-id-input"
+                type="text"
+                value={telegramChatId}
+                onChange={e => setTelegramChatId(e.target.value)}
+                placeholder="es. 123456789 o -10012345678"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono transition-colors"
+              />
+            </div>
+          </div>
+
+          {/* Days ahead */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+            <div>
+              <label htmlFor="telegram-days-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                Preavviso Scadenze (Giorni)
+              </label>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Invia una notifica per i prodotti che scadono entro questo numero di giorni.
+              </p>
+            </div>
+            <select
+              id="telegram-days-input"
+              value={telegramAlertDays}
+              onChange={e => setTelegramAlertDays(e.target.value)}
+              className="px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 w-32"
+            >
+              <option value="1">1 giorno</option>
+              <option value="2">2 giorni</option>
+              <option value="3">3 giorni</option>
+              <option value="5">5 giorni</option>
+              <option value="7">7 giorni</option>
+            </select>
+          </div>
+
+          {/* Setup tips */}
+          <div className="p-3.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+            <div className="font-semibold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
+              <HelpCircle className="w-3.5 h-3.5" /> Come configurare il bot Telegram:
+            </div>
+            <p>1. Cerca <b>@BotFather</b> su Telegram, scrivi <code>/newbot</code> e copia il Token generato.</p>
+            <p>2. Avvia il tuo nuovo bot cliccando su <i>Start</i>, poi contatta <b>@userinfobot</b> per conoscere il tuo ID utente (Chat ID).</p>
+          </div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTestTelegram}
+              disabled={testingTelegram || !telegramToken || !telegramChatId}
+              className="px-4 py-2 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
+            >
+              {testingTelegram ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-500" /> : <Send className="w-3.5 h-3.5 text-sky-500" />}
+              <span>Invia Messaggio di Prova</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleTriggerAlertsNow}
+              disabled={triggeringAlerts || !telegramToken || !telegramChatId}
+              className="px-4 py-2 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
+            >
+              {triggeringAlerts ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-500" /> : <Bell className="w-3.5 h-3.5 text-emerald-500" />}
+              <span>Verifica e Invia Avvisi Ora</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="px-5 py-2 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2"
+          >
+            {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            <span>Salva Configurazione Telegram</span>
+          </button>
+        </div>
+      </div>
 
       {/* Backup & Restore Panel */}
       <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">

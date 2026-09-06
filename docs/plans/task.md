@@ -14,5 +14,5 @@
 | Task 12: Phase 1B - PWA Manifest, Service Worker & Mobile Shell | Done | manifest.webmanifest, SVG icon, service worker cache/offline shell, iOS meta tags |
 | Task 13: Phase 2A - Storage Locations (Frigo, Freezer, Dispensa, Cantina) | Done | DB schema migration, location selector in forms, location chips & filters in Dashboard and Inventory |
 | Task 14: Phase 2B - Smart Shopping List (Restock & Pantry Sync) | Done | Shopping list DB table & endpoints, ShoppingListView, auto-generate & restock verified |
-| Task 15: Phase 3A - Telegram Expiry Bot Integration & Scheduler | Pending | Telegram Bot API client, background expiry checker, test alert in settings |
-| Task 16: Phase 3B - Food Waste & Consumption Tracking | Pending | Waste tracking dialog on zero quantity/delete, waste_logs table & monthly stats |
+| Task 15: Phase 3A - Telegram Expiry Bot Integration & Scheduler | Done | Telegram Bot API client, background scheduler, Settings test & trigger verified |
+| Task 16: Phase 3B - Food Waste & Consumption Tracking | Done | Waste tracking dialog on zero quantity/delete, waste_logs table & stats widget verified |

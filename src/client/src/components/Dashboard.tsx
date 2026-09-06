@@ -1,28 +1,33 @@
 import React, { useState, useMemo } from 'react';
 import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown } from 'lucide-react';
-import { PantryItem, STANDARD_LOCATIONS } from '../types.js';
+import { PantryItem, STANDARD_LOCATIONS, WasteStats } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
+import { WasteStatsWidget } from './WasteStatsWidget.js';
 import { sortPantryItems, SortField, SortDirection } from '../utils/sorting.js';
 import { CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface DashboardProps {
   items: PantryItem[];
   defaultThreshold: number;
+  wasteStats?: WasteStats | null;
   onUpdateQuantity: (id: number, delta: number) => void;
   onEditItem: (item: PantryItem) => void;
   onDeleteItem: (id: number) => void;
   onCookWithItem: (item?: PantryItem) => void;
   onOpenAddModal: () => void;
+  onLogWasteOrConsumption?: (item: PantryItem) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   items,
   defaultThreshold,
+  wasteStats,
   onUpdateQuantity,
   onEditItem,
   onDeleteItem,
   onCookWithItem,
-  onOpenAddModal
+  onOpenAddModal,
+  onLogWasteOrConsumption
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
@@ -134,6 +139,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
+      {/* Food Waste & Consumption Impact Widget */}
+      <WasteStatsWidget stats={wasteStats || null} />
+
       {/* Priority Section 1: Expiring Soon */}
       {expiringItems.length > 0 && (
         <section className="bg-rose-50/40 dark:bg-rose-950/20 rounded-2xl p-5 border border-rose-100 dark:border-rose-900/40">
@@ -163,6 +171,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onEdit={onEditItem}
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
+                onLogWasteOrConsumption={onLogWasteOrConsumption}
               />
             ))}
           </div>
@@ -194,6 +203,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onEdit={onEditItem}
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
+                onLogWasteOrConsumption={onLogWasteOrConsumption}
               />
             ))}
           </div>
@@ -352,6 +362,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onEdit={onEditItem}
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
+                onLogWasteOrConsumption={onLogWasteOrConsumption}
               />
             ))}
           </div>

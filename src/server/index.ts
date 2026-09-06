@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { getDatabase } from './db/index.js';
+import { startTelegramScheduler } from './services/telegramScheduler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,6 +14,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 // Initialize SQLite database
 getDatabase();
+
+// Start Telegram periodic alert scheduler
+startTelegramScheduler();
 
 const app = createApp();
 
