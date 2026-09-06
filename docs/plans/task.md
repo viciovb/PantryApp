@@ -19,3 +19,4 @@
 | Task 17: Interactive Telegram Bot (Long Polling & Inline Buttons) | Done | Bidirectional bot with /spesa, /scadenze, /aggiungi, and interactive callback buttons |
 | Task 18: Alexa Voice Assistant Integration | Done | Custom skill integration, secure endpoint, auto-categorizer, and setup UI |
 | Task 19: Waste Tracker Edit/Delete & Full English UI | Done | Edit & delete waste logs with instant stats sync, and full English web app UI |
+| Task 20: iOS & PWA App Icon Redesign | Done | Modern Emerald Pantry SVG and solid PNG assets for iOS Home Screen & PWA |
