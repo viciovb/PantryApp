@@ -45,6 +45,6 @@ describe('App Shell & Navigation', () => {
       fireEvent.click(whatToCookBtn);
     });
 
-    expect(screen.getByText(/AI Recipe Suggestions/i)).toBeDefined();
+    expect(screen.getByText(/Your Pantry is Empty|What Can I Cook/i)).toBeDefined();
   });
 });

@@ -3,6 +3,7 @@ import { Navbar, TabType } from './components/Navbar.js';
 import { Dashboard } from './components/Dashboard.js';
 import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
+import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { PantryItem, CreateItemInput } from './types.js';
 import { fetchItems, fetchSettings, createItem, updateItem, deleteItem, lookupBarcode } from './api.js';
 
@@ -208,10 +209,11 @@ export default function App() {
         )}
 
         {currentTab === 'recipes' && (
-          <div className="space-y-6">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">AI Recipe Suggestions</h1>
-            <p className="text-slate-600">Smart meal ideas combining items currently in your pantry.</p>
-          </div>
+          <RecipeSuggestions
+            items={items}
+            initialSelectedId={selectedIngredientForRecipe}
+            onNavigateToSettings={() => setCurrentTab('settings')}
+          />
         )}
 
         {currentTab === 'settings' && (
