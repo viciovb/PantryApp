@@ -119,17 +119,17 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-800/20 overflow-hidden flex flex-col">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-800/20 dark:border-slate-700 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/90">
           <div className="flex items-center gap-2">
-            <Camera className="w-5 h-5 text-emerald-600" />
-            <h3 className="font-semibold text-slate-800 text-sm">{title}</h3>
+            <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">{title}</h3>
           </div>
           <button
             onClick={handleClose}
             disabled={isCapturing}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-50"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
           >
             <X className="w-5 h-5" />
           </button>
@@ -179,8 +179,8 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         </div>
 
         {/* Controls Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">
+        <div className="p-4 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-4">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Center the product name, brand, or ingredients
           </p>
 
@@ -189,7 +189,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
               type="button"
               onClick={handleClose}
               disabled={isCapturing}
-              className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 rounded-lg transition-colors disabled:opacity-50"
+              className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-lg transition-colors disabled:opacity-50"
             >
               Cancel
             </button>

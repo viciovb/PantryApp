@@ -1,4 +1,4 @@
-import { PantryItem, CreateItemInput, ProductLookupResult, SuggestedRecipeResult, AppSettings } from './types.js';
+import { PantryItem, CreateItemInput, ProductLookupResult, SuggestedRecipeResult, AppSettings, ShoppingItem, CreateShoppingItemInput } from './types.js';
 
 const API_BASE = '/api';
 
@@ -104,3 +104,62 @@ export async function importBackup(backup: any, mode: 'replace' | 'merge'): Prom
   if (!res.ok) throw new Error('Failed to import backup');
   return res.json();
 }
+
+// Shopping List API
+export async function fetchShoppingList(): Promise<ShoppingItem[]> {
+  const res = await fetch(`${API_BASE}/shopping-list`);
+  if (!res.ok) throw new Error('Failed to fetch shopping list');
+  return res.json();
+}
+
+export async function createShoppingItem(item: CreateShoppingItemInput): Promise<ShoppingItem> {
+  const res = await fetch(`${API_BASE}/shopping-list`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item)
+  });
+  if (!res.ok) throw new Error('Failed to create shopping item');
+  return res.json();
+}
+
+export async function updateShoppingItem(id: number, item: Partial<CreateShoppingItemInput>): Promise<ShoppingItem> {
+  const res = await fetch(`${API_BASE}/shopping-list/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item)
+  });
+  if (!res.ok) throw new Error('Failed to update shopping item');
+  return res.json();
+}
+
+export async function deleteShoppingItem(id: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/shopping-list/${id}`, {
+    method: 'DELETE'
+  });
+  if (!res.ok) throw new Error('Failed to delete shopping item');
+}
+
+export async function clearCompletedShoppingItems(): Promise<{ success: boolean; deletedCount: number }> {
+  const res = await fetch(`${API_BASE}/shopping-list/completed`, {
+    method: 'DELETE'
+  });
+  if (!res.ok) throw new Error('Failed to clear completed items');
+  return res.json();
+}
+
+export async function autoGenerateShoppingList(): Promise<{ addedCount: number; itemsAdded: ShoppingItem[] }> {
+  const res = await fetch(`${API_BASE}/shopping-list/auto-generate`, {
+    method: 'POST'
+  });
+  if (!res.ok) throw new Error('Failed to auto-generate shopping list');
+  return res.json();
+}
+
+export async function restockShoppingItemToPantry(id: number): Promise<{ success: boolean; pantryItem: PantryItem; shoppingItem: ShoppingItem }> {
+  const res = await fetch(`${API_BASE}/shopping-list/${id}/restock`, {
+    method: 'POST'
+  });
+  if (!res.ok) throw new Error('Failed to restock item to pantry');
+  return res.json();
+}
+

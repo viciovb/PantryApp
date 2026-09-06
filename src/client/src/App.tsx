@@ -2,18 +2,45 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar, TabType } from './components/Navbar.js';
 import { Dashboard } from './components/Dashboard.js';
 import { InventoryView } from './components/InventoryView.js';
+import { ShoppingListView } from './components/ShoppingListView.js';
 import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { SettingsView } from './components/SettingsView.js';
-import { PantryItem, CreateItemInput, RecognizedProductResult } from './types.js';
-import { fetchItems, fetchSettings, createItem, updateItem, deleteItem, lookupBarcode, updateSettings } from './api.js';
+import { PantryItem, CreateItemInput, RecognizedProductResult, ShoppingItem, CreateShoppingItemInput } from './types.js';
+import {
+  fetchItems,
+  fetchSettings,
+  createItem,
+  updateItem,
+  deleteItem,
+  lookupBarcode,
+  updateSettings,
+  fetchShoppingList,
+  createShoppingItem,
+  updateShoppingItem,
+  deleteShoppingItem,
+  clearCompletedShoppingItems,
+  autoGenerateShoppingList,
+  restockShoppingItemToPantry
+} from './api.js';
+import { getInitialTheme, applyTheme, Theme } from './utils/theme.js';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
   const [items, setItems] = useState<PantryItem[]>([]);
+  const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Modals
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -26,12 +53,14 @@ export default function App() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [fetchedItems, fetchedSettings] = await Promise.all([
+      const [fetchedItems, fetchedSettings, fetchedShopping] = await Promise.all([
         fetchItems(),
-        fetchSettings()
+        fetchSettings(),
+        fetchShoppingList().catch(() => [])
       ]);
       setItems(fetchedItems);
       setSettings(fetchedSettings as Record<string, string>);
+      setShoppingList(Array.isArray(fetchedShopping) ? fetchedShopping : []);
     } catch (err) {
       console.error('Failed to load data:', err);
     } finally {
@@ -168,6 +197,7 @@ export default function App() {
       name: product.name,
       brand: product.brand,
       category: product.category,
+      location: 'Dispensa',
       image_url: null,
       quantity: product.suggested_quantity || 1,
       unit: product.suggested_unit || 'pcs',
@@ -180,11 +210,55 @@ export default function App() {
     setIsItemModalOpen(true);
   };
 
+  // Shopping list handlers
+  const handleAddShoppingItem = async (data: CreateShoppingItemInput) => {
+    const created = await createShoppingItem(data);
+    setShoppingList(prev => [created, ...prev]);
+  };
+
+  const handleUpdateShoppingItem = async (id: number, data: Partial<CreateShoppingItemInput>) => {
+    const updated = await updateShoppingItem(id, data);
+    setShoppingList(prev => prev.map(s => (s.id === id ? updated : s)));
+  };
+
+  const handleDeleteShoppingItem = async (id: number) => {
+    await deleteShoppingItem(id);
+    setShoppingList(prev => prev.filter(s => s.id !== id));
+  };
+
+  const handleClearCompletedShopping = async () => {
+    await clearCompletedShoppingItems();
+    setShoppingList(prev => prev.filter(s => !s.is_checked));
+  };
+
+  const handleAutoGenerateShopping = async () => {
+    await autoGenerateShoppingList();
+    const updated = await fetchShoppingList();
+    setShoppingList(updated);
+  };
+
+  const handleRestockShoppingItem = async (id: number) => {
+    await restockShoppingItemToPantry(id);
+    // Refresh both pantry items and shopping list
+    const [freshItems, freshShopping] = await Promise.all([
+      fetchItems(),
+      fetchShoppingList()
+    ]);
+    setItems(freshItems);
+    setShoppingList(freshShopping);
+  };
+
+  const activeShoppingCount = Array.isArray(shoppingList)
+    ? shoppingList.filter(s => !s.is_checked).length
+    : 0;
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col pb-20 md:pb-10">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col pb-20 md:pb-10 transition-colors duration-200">
       <Navbar
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onOpenAddModal={() => {
           setEditingItem(null);
           setIsItemModalOpen(true);
@@ -198,6 +272,7 @@ export default function App() {
           const t = i.low_stock_threshold !== null && i.low_stock_threshold !== undefined ? i.low_stock_threshold : defaultThreshold;
           return i.quantity <= t;
         }).length}
+        shoppingCount={activeShoppingCount}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -228,6 +303,18 @@ export default function App() {
               setEditingItem(null);
               setIsItemModalOpen(true);
             }}
+          />
+        )}
+
+        {currentTab === 'shopping' && (
+          <ShoppingListView
+            items={shoppingList}
+            onAddItem={handleAddShoppingItem}
+            onUpdateItem={handleUpdateShoppingItem}
+            onDeleteItem={handleDeleteShoppingItem}
+            onClearCompleted={handleClearCompletedShopping}
+            onAutoGenerate={handleAutoGenerateShopping}
+            onRestockItem={handleRestockShoppingItem}
           />
         )}
 

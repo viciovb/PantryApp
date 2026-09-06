@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0d9488" />
+    </linearGradient>
+    <linearGradient id="jarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e2e8f0" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
+  <!-- Jar Lid -->
+  <rect x="180" y="110" width="152" height="36" rx="10" fill="#f8fafc" />
+  <rect x="200" y="146" width="112" height="20" rx="4" fill="#cbd5e1" />
+  <!-- Jar Body -->
+  <path d="M 156 170 C 156 170 140 190 140 230 L 140 380 C 140 410 165 430 195 430 L 317 430 C 347 430 372 410 372 380 L 372 230 C 372 190 356 170 356 170 Z" fill="url(#jarGrad)" />
+  <!-- Jar Label -->
+  <rect x="168" y="240" width="176" height="110" rx="16" fill="#047857" />
+  <!-- Heart / Leaf icon on label -->
+  <path d="M256 265 C 240 250, 210 260, 210 285 C 210 310, 240 325, 256 340 C 272 325, 302 310, 302 285 C 302 260, 272 250, 256 265 Z" fill="#ecfdf5" />
+</svg>

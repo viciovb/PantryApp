@@ -4,6 +4,7 @@ export interface PantryItem {
   name: string;
   brand: string | null;
   category: string | null;
+  location: string | null;
   image_url: string | null;
   quantity: number;
   unit: string;
@@ -15,6 +16,45 @@ export interface PantryItem {
 }
 
 export type CreateItemInput = Omit<PantryItem, 'id' | 'created_at' | 'updated_at'>;
+
+export const STANDARD_LOCATIONS = [
+  { id: 'Dispensa', label: 'Dispensa', icon: '🚪' },
+  { id: 'Frigo', label: 'Frigo', icon: '🧊' },
+  { id: 'Freezer', label: 'Freezer', icon: '❄️' },
+  { id: 'Cantina', label: 'Cantina', icon: '🍷' }
+] as const;
+
+export const LOCATION_ICONS: Record<string, string> = {
+  Dispensa: '🚪',
+  Frigo: '🧊',
+  Freezer: '❄️',
+  Cantina: '🍷'
+};
+
+export interface ShoppingItem {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  category: string | null;
+  location: string | null;
+  notes: string | null;
+  is_checked: boolean | number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateShoppingItemInput {
+  name: string;
+  quantity?: number;
+  unit?: string;
+  category?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  is_checked?: boolean | number;
+}
+
+
 
 export interface ProductLookupResult {
   found: boolean;

@@ -10,3 +10,9 @@
 | Task 8: Dashboard with Expiring & Low Stock Alerts | Done | KPI cards, expiring section, low-stock alerts, and full inventory verified |
 | Task 9: "What to Cook" AI Recipe Suggestions Page | Done | Ingredient selection, AI recipe suggestions, and UK links verified |
 | Task 10: Settings, Backup/Restore UI & Docker Deployment | Done | Settings, Backup UI, server index, Dockerfile, Compose, and end-to-end flow verified |
+| Task 11: Phase 1A - Dark / Light Mode Theme System | Done | Tailwind darkMode class, Theme toggle in Navbar, persistent theme state across all views |
+| Task 12: Phase 1B - PWA Manifest, Service Worker & Mobile Shell | Done | manifest.webmanifest, SVG icon, service worker cache/offline shell, iOS meta tags |
+| Task 13: Phase 2A - Storage Locations (Frigo, Freezer, Dispensa, Cantina) | Done | DB schema migration, location selector in forms, location chips & filters in Dashboard and Inventory |
+| Task 14: Phase 2B - Smart Shopping List (Restock & Pantry Sync) | Done | Shopping list DB table & endpoints, ShoppingListView, auto-generate & restock verified |
+| Task 15: Phase 3A - Telegram Expiry Bot Integration & Scheduler | Pending | Telegram Bot API client, background expiry checker, test alert in settings |
+| Task 16: Phase 3B - Food Waste & Consumption Tracking | Pending | Waste tracking dialog on zero quantity/delete, waste_logs table & monthly stats |

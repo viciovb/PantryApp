@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown } from 'lucide-react';
-import { PantryItem } from '../types.js';
+import { PantryItem, STANDARD_LOCATIONS } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
 import { sortPantryItems, SortField, SortDirection } from '../utils/sorting.js';
 import { CATEGORY_ICONS } from '../utils/categorizer.js';
@@ -25,6 +25,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenAddModal
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -68,11 +69,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
         (item.brand && item.brand.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (item.barcode && item.barcode.includes(searchTerm));
 
+      const matchesLocation = selectedLocation === 'all' || (item.location || 'Dispensa') === selectedLocation;
       const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
 
-      return matchesSearch && matchesCat;
+      return matchesSearch && matchesLocation && matchesCat;
     });
-  }, [items, searchTerm, selectedCategory]);
+  }, [items, searchTerm, selectedLocation, selectedCategory]);
 
   // Sorted inventory
   const sortedItems = useMemo(() => {
@@ -88,31 +90,31 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Total Items */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <div className="bg-white dark:bg-slate-800/90 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-4 transition-colors">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <Package className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Items</p>
-            <p className="text-2xl font-bold text-slate-900">{items.length}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Items</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{items.length}</p>
           </div>
         </div>
 
         {/* Expiring Soon */}
-        <div className="bg-white p-5 rounded-2xl border border-rose-100 shadow-sm flex items-center justify-between gap-4">
+        <div className="bg-white dark:bg-slate-800/90 p-5 rounded-2xl border border-rose-100 dark:border-rose-900/40 shadow-sm flex items-center justify-between gap-4 transition-colors">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <Clock className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">Expiring Soon</p>
-              <p className="text-2xl font-bold text-rose-900">{expiringItems.length}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">Expiring Soon</p>
+              <p className="text-2xl font-bold text-rose-900 dark:text-rose-100">{expiringItems.length}</p>
             </div>
           </div>
           {expiringItems.length > 0 && (
             <button
               onClick={() => onCookWithItem()}
-              className="text-xs font-medium px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors flex items-center gap-1"
+              className="text-xs font-medium px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 rounded-lg transition-colors flex items-center gap-1"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Cook now</span>
@@ -121,32 +123,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Running Low */}
-        <div className="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+        <div className="bg-white dark:bg-slate-800/90 p-5 rounded-2xl border border-amber-100 dark:border-amber-900/40 shadow-sm flex items-center gap-4 transition-colors">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">Running Low</p>
-            <p className="text-2xl font-bold text-amber-900">{lowStockItems.length}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Running Low</p>
+            <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">{lowStockItems.length}</p>
           </div>
         </div>
       </div>
 
       {/* Priority Section 1: Expiring Soon */}
       {expiringItems.length > 0 && (
-        <section className="bg-rose-50/40 rounded-2xl p-5 border border-rose-100">
+        <section className="bg-rose-50/40 dark:bg-rose-950/20 rounded-2xl p-5 border border-rose-100 dark:border-rose-900/40">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-rose-600" />
-              <h2 className="text-base font-bold text-slate-900">
+              <Clock className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Expiring Soon (Within 2 Days or Overdue)
               </h2>
             </div>
             <button
               onClick={() => onCookWithItem()}
-              className="text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm flex items-center gap-1.5 hover:bg-emerald-50 transition-colors"
+              className="text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm flex items-center gap-1.5 hover:bg-emerald-50 dark:hover:bg-slate-700 transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Suggest AI Recipes for these</span>
             </button>
           </div>
@@ -169,15 +171,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Priority Section 2: Low Stock */}
       {lowStockItems.length > 0 && (
-        <section className="bg-amber-50/40 rounded-2xl p-5 border border-amber-100">
+        <section className="bg-amber-50/40 dark:bg-amber-950/20 rounded-2xl p-5 border border-amber-100 dark:border-amber-900/40">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-600" />
-              <h2 className="text-base font-bold text-slate-900">
+              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Running Low on Stock
               </h2>
             </div>
-            <span className="text-xs text-amber-800 font-medium">
+            <span className="text-xs text-amber-800 dark:text-amber-300 font-medium">
               Items at or below restock threshold
             </span>
           </div>
@@ -202,8 +204,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Pantry Inventory</h2>
-            <p className="text-xs text-slate-500">Manage and browse all items in your kitchen</p>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Pantry Inventory</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Manage and browse all items in your kitchen</p>
           </div>
 
           {/* Search, Sort, and Add Item */}
@@ -216,7 +218,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 placeholder="Search items..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 w-36 sm:w-48"
+                className="pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-36 sm:w-48 transition-colors"
               />
             </div>
 
@@ -225,7 +227,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               aria-label="Sort by"
               value={sortField}
               onChange={e => setSortField(e.target.value as SortField)}
-              className="px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="px-2.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
             >
               <option value="name">Sort: Name</option>
               <option value="category">Sort: Category</option>
@@ -238,12 +240,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
               type="button"
               onClick={toggleSortDirection}
               title={`Sort ${sortDirection === 'asc' ? 'Ascending' : 'Descending'}`}
-              className="p-2 bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 text-xs font-medium flex items-center"
+              className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium flex items-center transition-colors"
             >
               {sortDirection === 'asc' ? (
-                <ArrowUp className="w-4 h-4 text-emerald-600" />
+                <ArrowUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <ArrowDown className="w-4 h-4 text-emerald-600" />
+                <ArrowDown className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               )}
             </button>
 
@@ -257,6 +259,47 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
+        {/* Storage Location Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 pb-1">
+          <button
+            type="button"
+            onClick={() => setSelectedLocation('all')}
+            className={`text-xs px-3 py-1 rounded-xl border transition-colors flex items-center gap-1.5 font-medium ${
+              selectedLocation === 'all'
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+            }`}
+          >
+            <span>🏠</span>
+            <span>All Zones ({items.length})</span>
+          </button>
+          {STANDARD_LOCATIONS.map(loc => {
+            const count = items.filter(i => (i.location || 'Dispensa') === loc.id).length;
+            return (
+              <button
+                key={loc.id}
+                type="button"
+                onClick={() => setSelectedLocation(selectedLocation === loc.id ? 'all' : loc.id)}
+                className={`text-xs px-2.5 py-1 rounded-xl border transition-colors flex items-center gap-1.5 ${
+                  selectedLocation === loc.id
+                    ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                }`}
+              >
+                <span>{loc.icon}</span>
+                <span>{loc.label}</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                  selectedLocation === loc.id
+                    ? 'bg-emerald-700 text-emerald-100'
+                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Category Filter Chips */}
         {categories.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -266,7 +309,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               className={`text-xs px-3 py-1 rounded-full border transition-colors flex items-center gap-1 ${
                 selectedCategory === 'all'
                   ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
               }`}
             >
               <span>All ({items.length})</span>
@@ -281,13 +324,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex items-center gap-1.5 ${
                     selectedCategory === c
                       ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   <span>{CATEGORY_ICONS[c] || '📦'}</span>
                   <span>{c}</span>
                   <span className={`text-[10px] px-1 rounded-full ${
-                    selectedCategory === c ? 'bg-emerald-700 text-emerald-100' : 'bg-slate-100 text-slate-500'
+                    selectedCategory === c ? 'bg-emerald-700 text-emerald-100' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                   }`}>
                     {count}
                   </span>
@@ -313,14 +356,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center flex flex-col items-center justify-center">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-12 text-center flex flex-col items-center justify-center transition-colors">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
               <Package className="w-7 h-7" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 mb-1">
+            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">
               {searchTerm || selectedCategory !== 'all' ? 'No matching products' : 'Your pantry is empty'}
             </h3>
-            <p className="text-xs text-slate-500 max-w-sm mb-4">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mb-4">
               {searchTerm || selectedCategory !== 'all'
                 ? 'Try adjusting your search query or filter.'
                 : 'Scan barcodes or add items manually to start tracking your groceries and get AI recipe ideas.'}

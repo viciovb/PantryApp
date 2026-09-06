@@ -30,6 +30,18 @@ export function getDatabase(dbPath?: string): DatabaseSync {
 
   const db = new DatabaseSync(resolvedPath);
   db.exec(SCHEMA_SQL);
+
+  // Auto-migration: ensure location column exists on items table
+  try {
+    const tableInfo = db.prepare('PRAGMA table_info(items)').all() as Array<{ name: string }>;
+    const colNames = tableInfo.map(c => c.name);
+    if (!colNames.includes('location')) {
+      db.exec("ALTER TABLE items ADD COLUMN location TEXT DEFAULT 'Dispensa'");
+    }
+  } catch {
+    // ignore
+  }
+
   currentDb = db;
   return db;
 }

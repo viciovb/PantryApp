@@ -12,9 +12,9 @@ import { inferCategory } from '../services/categorizer.js';
 
 export const itemsRouter = Router();
 
-// GET /api/items?filter=expiring|low_stock&search=...
+// GET /api/items?filter=expiring|low_stock&search=...&location=...
 itemsRouter.get('/', (req: Request, res: Response) => {
-  const { filter, search } = req.query;
+  const { filter, search, location } = req.query;
 
   if (filter === 'expiring') {
     const items = getExpiringItems(2);
@@ -28,7 +28,10 @@ itemsRouter.get('/', (req: Request, res: Response) => {
     return;
   }
 
-  const items = getItems({ search: typeof search === 'string' ? search : undefined });
+  const items = getItems({
+    search: typeof search === 'string' ? search : undefined,
+    location: typeof location === 'string' ? location : undefined
+  });
   res.json(items);
 });
 
@@ -51,7 +54,7 @@ itemsRouter.get('/:id', (req: Request, res: Response) => {
 
 // POST /api/items
 itemsRouter.post('/', (req: Request, res: Response) => {
-  const { name, barcode, brand, category, image_url, quantity, unit, expiry_date, low_stock_threshold, notes } = req.body;
+  const { name, barcode, brand, category, location, image_url, quantity, unit, expiry_date, low_stock_threshold, notes } = req.body;
 
   if (!name || typeof name !== 'string' || !name.trim()) {
     res.status(400).json({ error: 'Name is required' });
@@ -63,6 +66,7 @@ itemsRouter.post('/', (req: Request, res: Response) => {
     barcode: barcode || null,
     brand: brand || null,
     category: (category && typeof category === 'string' && category.trim()) ? category.trim() : inferCategory(name.trim()),
+    location: (location && typeof location === 'string' && location.trim()) ? location.trim() : 'Dispensa',
     image_url: image_url || null,
     quantity: typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1,
     unit: unit || 'pcs',
@@ -84,13 +88,14 @@ itemsRouter.put('/:id', (req: Request, res: Response) => {
     return;
   }
 
-  const { name, barcode, brand, category, image_url, quantity, unit, expiry_date, low_stock_threshold, notes } = req.body;
+  const { name, barcode, brand, category, location, image_url, quantity, unit, expiry_date, low_stock_threshold, notes } = req.body;
 
   const updated = updateItem(id, {
     ...(name !== undefined ? { name: name.trim() } : {}),
     ...(barcode !== undefined ? { barcode } : {}),
     ...(brand !== undefined ? { brand } : {}),
     ...(category !== undefined ? { category } : {}),
+    ...(location !== undefined ? { location: location ? String(location).trim() : 'Dispensa' } : {}),
     ...(image_url !== undefined ? { image_url } : {}),
     ...(quantity !== undefined ? { quantity: parseFloat(quantity) } : {}),
     ...(unit !== undefined ? { unit } : {}),

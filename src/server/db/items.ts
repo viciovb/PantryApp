@@ -7,6 +7,7 @@ export interface PantryItem {
   name: string;
   brand: string | null;
   category: string | null;
+  location: string | null;
   image_url: string | null;
   quantity: number;
   unit: string;
@@ -22,6 +23,7 @@ export interface CreateItemInput {
   name: string;
   brand?: string | null;
   category?: string | null;
+  location?: string | null;
   image_url?: string | null;
   quantity?: number;
   unit?: string;
@@ -38,10 +40,10 @@ export function createItem(input: CreateItemInput): PantryItem {
 
   const stmt = db.prepare(`
     INSERT INTO items (
-      barcode, name, brand, category, image_url,
+      barcode, name, brand, category, location, image_url,
       quantity, unit, expiry_date, low_stock_threshold, notes,
       created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const info = stmt.run(
@@ -49,6 +51,7 @@ export function createItem(input: CreateItemInput): PantryItem {
     input.name,
     input.brand ?? null,
     input.category ?? null,
+    input.location || 'Dispensa',
     input.image_url ?? null,
     input.quantity ?? 1,
     input.unit ?? 'pcs',
@@ -70,8 +73,18 @@ export function getItemById(id: number): PantryItem | null {
   return row ?? null;
 }
 
-export function getItems(options?: { search?: string }): PantryItem[] {
+export function getItems(options?: { search?: string; location?: string }): PantryItem[] {
   const db = getDatabase();
+  if (options?.search && options?.location) {
+    const term = `%${options.search}%`;
+    const stmt = db.prepare(`
+      SELECT * FROM items
+      WHERE location = ? AND (name LIKE ? OR brand LIKE ? OR category LIKE ? OR barcode LIKE ?)
+      ORDER BY updated_at DESC
+    `);
+    return stmt.all(options.location, term, term, term, term) as unknown as PantryItem[];
+  }
+
   if (options?.search) {
     const term = `%${options.search}%`;
     const stmt = db.prepare(`
@@ -80,6 +93,11 @@ export function getItems(options?: { search?: string }): PantryItem[] {
       ORDER BY updated_at DESC
     `);
     return stmt.all(term, term, term, term) as unknown as PantryItem[];
+  }
+
+  if (options?.location) {
+    const stmt = db.prepare('SELECT * FROM items WHERE location = ? ORDER BY updated_at DESC');
+    return stmt.all(options.location) as unknown as PantryItem[];
   }
 
   const stmt = db.prepare('SELECT * FROM items ORDER BY updated_at DESC');
@@ -99,6 +117,7 @@ export function updateItem(id: number, input: UpdateItemInput): PantryItem | nul
     name: input.name !== undefined ? input.name : current.name,
     brand: input.brand !== undefined ? input.brand : current.brand,
     category: input.category !== undefined ? input.category : current.category,
+    location: input.location !== undefined ? input.location : (current.location || 'Dispensa'),
     image_url: input.image_url !== undefined ? input.image_url : current.image_url,
     quantity: input.quantity !== undefined ? input.quantity : current.quantity,
     unit: input.unit !== undefined ? input.unit : current.unit,
@@ -114,6 +133,7 @@ export function updateItem(id: number, input: UpdateItemInput): PantryItem | nul
       name = ?,
       brand = ?,
       category = ?,
+      location = ?,
       image_url = ?,
       quantity = ?,
       unit = ?,
@@ -129,6 +149,7 @@ export function updateItem(id: number, input: UpdateItemInput): PantryItem | nul
     updated.name,
     updated.brand,
     updated.category,
+    updated.location,
     updated.image_url,
     updated.quantity,
     updated.unit,

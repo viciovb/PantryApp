@@ -1,7 +1,7 @@
 import React from 'react';
-import { UtensilsCrossed, LayoutDashboard, Package, Sparkles, Settings, Plus } from 'lucide-react';
+import { UtensilsCrossed, LayoutDashboard, Package, Sparkles, Settings, Plus, Sun, Moon, ShoppingCart } from 'lucide-react';
 
-export type TabType = 'dashboard' | 'inventory' | 'recipes' | 'settings';
+export type TabType = 'dashboard' | 'inventory' | 'shopping' | 'recipes' | 'settings';
 
 interface NavbarProps {
   currentTab: TabType;
@@ -9,6 +9,9 @@ interface NavbarProps {
   onOpenAddModal: () => void;
   expiringCount?: number;
   lowStockCount?: number;
+  shoppingCount?: number;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -16,12 +19,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectTab,
   onOpenAddModal,
   expiringCount = 0,
-  lowStockCount = 0
+  lowStockCount = 0,
+  shoppingCount = 0,
+  theme = 'light',
+  onToggleTheme
 }) => {
   const totalAlerts = expiringCount + lowStockCount;
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
@@ -30,11 +36,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <UtensilsCrossed className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-bold text-lg text-slate-900 tracking-tight flex items-center gap-1.5">
+              <span className="font-bold text-lg text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-1.5">
                 Pantry Hub
-                <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/60">UK</span>
+                <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">UK</span>
               </span>
-              <p className="text-xs text-slate-500 hidden sm:block">Smart Pantry & Kitchen Assistant</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Smart Pantry & Kitchen Assistant</p>
             </div>
           </div>
 
@@ -44,14 +50,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('dashboard')}
               className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                 currentTab === 'dashboard'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
               Dashboard
               {totalAlerts > 0 && (
-                <span className="ml-1 px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded-full text-xs font-semibold">
+                <span className="ml-1 px-1.5 py-0.2 bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 rounded-full text-xs font-semibold">
                   {totalAlerts}
                 </span>
               )}
@@ -61,23 +67,40 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('inventory')}
               className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                 currentTab === 'inventory'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Package className="w-4 h-4" />
-              Categories & Items
+              Pantry & Zones
+            </button>
+
+            <button
+              onClick={() => onSelectTab('shopping')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+                currentTab === 'shopping'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <ShoppingCart className="w-4 h-4" />
+              Shopping List
+              {shoppingCount > 0 && (
+                <span className="ml-1 px-1.5 py-0.2 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 rounded-full text-xs font-semibold">
+                  {shoppingCount}
+                </span>
+              )}
             </button>
 
             <button
               onClick={() => onSelectTab('recipes')}
               className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                 currentTab === 'recipes'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <Sparkles className="w-4 h-4 text-emerald-600" />
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               What to Cook
             </button>
 
@@ -85,8 +108,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onSelectTab('settings')}
               className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
                 currentTab === 'settings'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               <Settings className="w-4 h-4" />
@@ -94,11 +117,27 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </nav>
 
-          {/* Action Button */}
+          {/* Action Buttons: Theme Toggle & Add Item */}
           <div className="flex items-center gap-2">
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4 text-slate-600" />
+                )}
+              </button>
+            )}
+
             <button
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-xs sm:text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Add / Scan Item</span>
@@ -108,11 +147,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-around shadow-lg">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-2 flex items-center justify-around shadow-lg transition-colors">
         <button
           onClick={() => onSelectTab('dashboard')}
-          className={`flex flex-col items-center gap-0.5 text-xs font-medium py-1 px-2 rounded-lg ${
-            currentTab === 'dashboard' ? 'text-emerald-600 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg ${
+            currentTab === 'dashboard' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           <LayoutDashboard className="w-5 h-5" />
@@ -121,28 +160,41 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <button
           onClick={() => onSelectTab('inventory')}
-          className={`flex flex-col items-center gap-0.5 text-xs font-medium py-1 px-2 rounded-lg ${
-            currentTab === 'inventory' ? 'text-emerald-600 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg ${
+            currentTab === 'inventory' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           <Package className="w-5 h-5" />
-          <span>Inventory</span>
+          <span>Pantry</span>
+        </button>
+
+        <button
+          onClick={() => onSelectTab('shopping')}
+          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg relative ${
+            currentTab === 'shopping' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <ShoppingCart className="w-5 h-5" />
+          <span>Shopping</span>
+          {shoppingCount > 0 && (
+            <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-emerald-500" />
+          )}
         </button>
 
         <button
           onClick={() => onSelectTab('recipes')}
-          className={`flex flex-col items-center gap-0.5 text-xs font-medium py-1 px-2 rounded-lg ${
-            currentTab === 'recipes' ? 'text-emerald-600 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg ${
+            currentTab === 'recipes' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           <Sparkles className="w-5 h-5" />
-          <span>What to Cook</span>
+          <span>Cook</span>
         </button>
 
         <button
           onClick={() => onSelectTab('settings')}
-          className={`flex flex-col items-center gap-0.5 text-xs font-medium py-1 px-2 rounded-lg ${
-            currentTab === 'settings' ? 'text-emerald-600 font-semibold' : 'text-slate-500'
+          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg ${
+            currentTab === 'settings' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           <Settings className="w-5 h-5" />

@@ -5,6 +5,7 @@ import { productsRouter } from './routes/products.js';
 import { settingsRouter } from './routes/settings.js';
 import { backupRouter } from './routes/backup.js';
 import { recipesRouter } from './routes/recipes.js';
+import { shoppingListRouter } from './routes/shoppingList.js';
 
 export function createApp(): Express {
   const app = express();
@@ -14,6 +15,7 @@ export function createApp(): Express {
 
   // API Routes
   app.use('/api/items', itemsRouter);
+  app.use('/api/shopping-list', shoppingListRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/settings', settingsRouter);
   app.use('/api/backup', backupRouter);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2 } from 'lucide-react';
-import { PantryItem, CreateItemInput } from '../types.js';
+import { PantryItem, CreateItemInput, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
 import { CameraCaptureModal } from './CameraCaptureModal.js';
 import { inferCategory, STANDARD_CATEGORIES, CATEGORY_ICONS } from '../utils/categorizer.js';
@@ -11,6 +11,22 @@ interface ItemFormModalProps {
   onClose: () => void;
   onSave: (data: CreateItemInput) => Promise<void> | void;
   onOpenScanner?: () => void;
+}
+
+function inferLocationFromCategory(cat: string): string {
+  const c = cat.toLowerCase();
+  if (c.includes('dairy') || c.includes('milk') || c.includes('cheese') || c.includes('yogurt') ||
+      c.includes('meat') || c.includes('poultry') || c.includes('fish') || c.includes('seafood') ||
+      c.includes('fresh') || c.includes('chilled')) {
+    return 'Frigo';
+  }
+  if (c.includes('frozen') || c.includes('gelato') || c.includes('ice cream')) {
+    return 'Freezer';
+  }
+  if (c.includes('wine') || c.includes('vino') || c.includes('alcohol') || c.includes('beer') || c.includes('liquor')) {
+    return 'Cantina';
+  }
+  return 'Dispensa';
 }
 
 const COMMON_UNITS = [
@@ -42,6 +58,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [category, setCategory] = useState('');
   const [categoryManuallySet, setCategoryManuallySet] = useState(false);
   const [autoCategorized, setAutoCategorized] = useState(false);
+  const [location, setLocation] = useState('Dispensa');
+  const [locationManuallySet, setLocationManuallySet] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unit, setUnit] = useState('pcs');
@@ -61,6 +79,9 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       const inferred = inferCategory(newName);
       setCategory(inferred);
       setAutoCategorized(true);
+      if (!locationManuallySet) {
+        setLocation(inferLocationFromCategory(inferred));
+      }
     }
   };
 
@@ -79,9 +100,16 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           setCategory(result.category);
           setCategoryManuallySet(true);
           setAutoCategorized(false);
+          if (!locationManuallySet) {
+            setLocation(inferLocationFromCategory(result.category));
+          }
         } else if (result.name) {
-          setCategory(inferCategory(result.name));
+          const inferred = inferCategory(result.name);
+          setCategory(inferred);
           setAutoCategorized(true);
+          if (!locationManuallySet) {
+            setLocation(inferLocationFromCategory(inferred));
+          }
         }
         if (result.image_url) setImageUrl(result.image_url);
         if (result.suggested_quantity) setQuantity(result.suggested_quantity);
@@ -112,6 +140,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setBarcode(item.barcode || '');
       setBrand(item.brand || '');
       setCategory(item.category || '');
+      setLocation(item.location || 'Dispensa');
       setImageUrl(item.image_url || '');
       setQuantity(item.quantity ?? 1);
       setUnit(item.unit || 'pcs');
@@ -119,12 +148,14 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setLowStockThreshold(item.low_stock_threshold !== null && item.low_stock_threshold !== undefined ? item.low_stock_threshold : '');
       setNotes(item.notes || '');
       setCategoryManuallySet(Boolean(item.category && item.id > 0));
+      setLocationManuallySet(Boolean(item.location && item.id > 0));
       setAutoCategorized(false);
     } else {
       setName('');
       setBarcode('');
       setBrand('');
       setCategory('');
+      setLocation('Dispensa');
       setImageUrl('');
       setQuantity(1);
       setUnit('pcs');
@@ -132,6 +163,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setLowStockThreshold('');
       setNotes('');
       setCategoryManuallySet(false);
+      setLocationManuallySet(false);
       setAutoCategorized(false);
     }
     setError(null);
@@ -153,9 +185,16 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         setCategory(result.category);
         setCategoryManuallySet(true);
         setAutoCategorized(false);
+        if (!locationManuallySet) {
+          setLocation(inferLocationFromCategory(result.category));
+        }
       } else if (result.name) {
-        setCategory(inferCategory(result.name));
+        const inferred = inferCategory(result.name);
+        setCategory(inferred);
         setAutoCategorized(true);
+        if (!locationManuallySet) {
+          setLocation(inferLocationFromCategory(inferred));
+        }
       }
       if (result.suggested_quantity) setQuantity(result.suggested_quantity);
       if (result.suggested_unit) setUnit(result.suggested_unit);
@@ -208,6 +247,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         barcode: barcode.trim() || null,
         brand: brand.trim() || null,
         category: finalCategory || null,
+        location: location.trim() || 'Dispensa',
         image_url: imageUrl.trim() || null,
         quantity: parsedQty,
         unit: unit || 'pcs',
@@ -223,16 +263,16 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 dark:border-slate-700 overflow-hidden my-8">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <h2 className="text-lg font-bold text-slate-900">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/80">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             {item && item.id > 0 ? 'Edit Pantry Item' : 'Add New Item'}
           </h2>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -248,12 +288,12 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           )}
 
           {/* Smart Auto-fill Options: AI Photo & Barcode */}
-          <div className="p-3.5 bg-slate-50/90 rounded-xl border border-slate-200/80 space-y-2.5">
+          <div className="p-3.5 bg-slate-50/90 dark:bg-slate-900/60 rounded-xl border border-slate-200/80 dark:border-slate-700 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
+              <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
                 Instant Auto-Fill Options
               </span>
-              <span className="text-[10px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-800">
                 AI & Barcodes
               </span>
             </div>
@@ -279,9 +319,9 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 <button
                   type="button"
                   onClick={onOpenScanner}
-                  className="w-full px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
-                  <Scan className="w-4 h-4 text-emerald-600" />
+                  <Scan className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Scan Barcode Camera</span>
                 </button>
               )}
@@ -289,7 +329,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
             {/* Manual Barcode input row */}
             <div>
-              <label htmlFor="barcode-input" className="block text-[11px] font-semibold uppercase text-slate-500 mb-1">
+              <label htmlFor="barcode-input" className="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Barcode (UK / EAN-13)
               </label>
               <div className="flex gap-2">
@@ -305,19 +345,19 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                     }
                   }}
                   placeholder="Or enter barcode (e.g. 5051007000000)"
-                  className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
                 <button
                   type="button"
                   onClick={() => handleAutoFill()}
                   disabled={!barcode.trim() || isLookingUp}
-                  className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors shrink-0"
+                  className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors shrink-0"
                   title="Lookup barcode online"
                 >
                   {isLookingUp ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   )}
                   <span>Auto-fill</span>
                 </button>
@@ -326,12 +366,12 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
             {lookupFeedback && (
               <div className={`text-xs flex items-center gap-1.5 ${
-                lookupFeedback.type === 'success' ? 'text-emerald-700 font-medium' :
-                lookupFeedback.type === 'warning' ? 'text-amber-700' : 'text-rose-600'
+                lookupFeedback.type === 'success' ? 'text-emerald-700 dark:text-emerald-400 font-medium' :
+                lookupFeedback.type === 'warning' ? 'text-amber-700 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
               }`}>
-                {lookupFeedback.type === 'success' && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                {lookupFeedback.type === 'warning' && <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-                {lookupFeedback.type === 'error' && <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
+                {lookupFeedback.type === 'success' && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                {lookupFeedback.type === 'warning' && <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />}
+                {lookupFeedback.type === 'error' && <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />}
                 <span>{lookupFeedback.text}</span>
               </div>
             )}
@@ -340,7 +380,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           {/* Name & Brand */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="product-name" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label htmlFor="product-name" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Product Name *
               </label>
               <input
@@ -350,11 +390,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 value={name}
                 onChange={e => handleNameChange(e.target.value)}
                 placeholder="e.g. Semi-Skimmed Milk"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
             <div>
-              <label htmlFor="product-brand" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label htmlFor="product-brand" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Brand / Store
               </label>
               <input
@@ -363,7 +403,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 value={brand}
                 onChange={e => setBrand(e.target.value)}
                 placeholder="e.g. Tesco / M&S"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
           </div>
@@ -372,11 +412,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label htmlFor="product-category" className="block text-xs font-semibold uppercase text-slate-500">
+                <label htmlFor="product-category" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
                   Category
                 </label>
                 {autoCategorized && category && (
-                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-medium">
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 font-medium">
                     ✨ Auto-detected
                   </span>
                 )}
@@ -392,7 +432,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                   setAutoCategorized(false);
                 }}
                 placeholder="e.g. Dairy & Eggs, Bakery..."
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
               <datalist id="standard-categories">
                 {STANDARD_CATEGORIES.map(c => (
@@ -415,8 +455,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                     }}
                     className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
                       category === c
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold'
-                        : 'bg-slate-100/70 hover:bg-slate-200 text-slate-600 border-slate-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-semibold'
+                        : 'bg-slate-100/70 dark:bg-slate-750 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     <span>{CATEGORY_ICONS[c]} {c}</span>
@@ -425,7 +465,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               </div>
             </div>
             <div>
-              <label htmlFor="product-image" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label htmlFor="product-image" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Image URL
               </label>
               <input
@@ -434,15 +474,45 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 value={imageUrl}
                 onChange={e => setImageUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
+            </div>
+          </div>
+
+          {/* Storage Location: Frigo, Freezer, Dispensa, Cantina */}
+          <div>
+            <label className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+              Storage Location / Zona di Conservazione
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {STANDARD_LOCATIONS.map(loc => {
+                const isSelected = (location || 'Dispensa') === loc.id;
+                return (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onClick={() => {
+                      setLocation(loc.id);
+                      setLocationManuallySet(true);
+                    }}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border ${
+                      isSelected
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <span>{loc.icon}</span>
+                    <span>{loc.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Quantity & Unit */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="quantity" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label htmlFor="quantity" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Quantity *
               </label>
               <input
@@ -453,18 +523,18 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 required
                 value={quantity}
                 onChange={e => setQuantity(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
             <div>
-              <label htmlFor="unit" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              <label htmlFor="unit" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
                 Unit *
               </label>
               <select
                 id="unit"
                 value={unit}
                 onChange={e => setUnit(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               >
                 {COMMON_UNITS.map(u => (
                   <option key={u} value={u}>
@@ -477,7 +547,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
           {/* Expiry Date + Shortcut buttons */}
           <div>
-            <label htmlFor="expiry-date" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label htmlFor="expiry-date" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
               Expiry Date
             </label>
             <div className="flex items-center gap-2">
@@ -486,13 +556,13 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 type="date"
                 value={expiryDate}
                 onChange={e => setExpiryDate(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
               {expiryDate && (
                 <button
                   type="button"
                   onClick={() => setExpiryDate('')}
-                  className="text-xs text-slate-400 hover:text-slate-600 px-2 py-1"
+                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-2 py-1"
                 >
                   Clear
                 </button>
@@ -503,28 +573,28 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleAddDays(3)}
-                className="text-xs px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md"
+                className="text-xs px-2 py-0.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-md"
               >
                 +3 Days
               </button>
               <button
                 type="button"
                 onClick={() => handleAddDays(7)}
-                className="text-xs px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md"
+                className="text-xs px-2 py-0.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-md"
               >
                 +1 Week
               </button>
               <button
                 type="button"
                 onClick={() => handleAddMonths(1)}
-                className="text-xs px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md"
+                className="text-xs px-2 py-0.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-md"
               >
                 +1 Month
               </button>
               <button
                 type="button"
                 onClick={() => handleAddMonths(6)}
-                className="text-xs px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md"
+                className="text-xs px-2 py-0.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-md"
               >
                 +6 Months
               </button>
@@ -533,7 +603,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
           {/* Low stock threshold */}
           <div>
-            <label htmlFor="low-stock-threshold" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label htmlFor="low-stock-threshold" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
               Low Stock Alert Threshold (Optional)
             </label>
             <input
@@ -544,13 +614,13 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               placeholder="Leave empty for global setting"
               value={lowStockThreshold}
               onChange={e => setLowStockThreshold(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
             />
           </div>
 
           {/* Notes */}
           <div>
-            <label htmlFor="notes" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+            <label htmlFor="notes" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
               Notes
             </label>
             <textarea
@@ -559,7 +629,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="e.g. In the top fridge shelf"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
             />
           </div>
 
@@ -568,7 +638,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
               Cancel
             </button>

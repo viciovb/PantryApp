@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS items (
   name TEXT NOT NULL,
   brand TEXT,
   category TEXT,
+  location TEXT DEFAULT 'Dispensa',
   image_url TEXT,
   quantity REAL NOT NULL DEFAULT 1,
   unit TEXT NOT NULL DEFAULT 'pcs',
@@ -17,6 +18,33 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE INDEX IF NOT EXISTS idx_items_barcode ON items(barcode);
 CREATE INDEX IF NOT EXISTS idx_items_expiry ON items(expiry_date);
+CREATE INDEX IF NOT EXISTS idx_items_location ON items(location);
+
+CREATE TABLE IF NOT EXISTS shopping_list (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  quantity REAL NOT NULL DEFAULT 1,
+  unit TEXT NOT NULL DEFAULT 'pcs',
+  category TEXT,
+  location TEXT DEFAULT 'Dispensa',
+  notes TEXT,
+  is_checked INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS waste_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  item_id INTEGER,
+  name TEXT NOT NULL,
+  category TEXT,
+  location TEXT,
+  quantity REAL NOT NULL,
+  unit TEXT NOT NULL,
+  action TEXT NOT NULL,
+  reason TEXT,
+  logged_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
@@ -31,3 +59,4 @@ CREATE TABLE IF NOT EXISTS recipe_cache (
 
 INSERT OR IGNORE INTO settings (key, value) VALUES ('default_low_stock_threshold', '1');
 `;
+

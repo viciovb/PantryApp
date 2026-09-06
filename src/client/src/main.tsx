@@ -11,3 +11,13 @@ if (rootEl) {
     </React.StrictMode>
   );
 }
+
+// Register PWA service worker safely outside of test environments
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && !navigator.userAgent.includes('jsdom')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Ignored in dev / unsupported environments
+    });
+  });
+}
+

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Package, Clock, AlertTriangle, Sparkles, Plus, Minus, Edit2, Trash2 } from 'lucide-react';
-import { PantryItem } from '../types.js';
+import { PantryItem, LOCATION_ICONS } from '../types.js';
 
 interface ItemCardProps {
   item: PantryItem;
@@ -89,7 +89,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
   const expiryStatus = getExpiryStatus(item.expiry_date);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col justify-between group">
+    <div className="bg-white dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col justify-between group">
       <div>
         {/* Top badges & Image */}
         <div className="flex items-start gap-3 mb-3">
@@ -97,14 +97,14 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             <img
               src={item.image_url}
               alt={item.name}
-              className="w-14 h-14 object-contain rounded-lg bg-slate-50 border border-slate-100 shrink-0"
+              className="w-14 h-14 object-contain rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-700 shrink-0"
               onError={(e) => {
                 // Fallback to placeholder on broken image
                 (e.target as HTMLElement).style.display = 'none';
               }}
             />
           ) : (
-            <div className="w-14 h-14 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
+            <div className="w-14 h-14 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/60">
               <Package className="w-6 h-6" />
             </div>
           )}
@@ -112,23 +112,30 @@ export const ItemCard: React.FC<ItemCardProps> = ({
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-1">
               {item.brand && (
-                <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wide truncate">
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide truncate">
                   {item.brand}
                 </span>
               )}
-              {item.category && (
-                <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded truncate ml-auto">
-                  {item.category}
-                </span>
-              )}
+              <div className="flex items-center gap-1 shrink-0 ml-auto">
+                {item.location && (
+                  <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800 px-1.5 py-0.5 rounded truncate">
+                    {LOCATION_ICONS[item.location] || '📍'} {item.location}
+                  </span>
+                )}
+                {item.category && (
+                  <span className="text-[10px] text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded truncate">
+                    {item.category}
+                  </span>
+                )}
+              </div>
             </div>
 
-            <h3 className="font-semibold text-slate-900 text-sm leading-snug line-clamp-2 mt-0.5" title={item.name}>
+            <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 mt-0.5" title={item.name}>
               {item.name}
             </h3>
 
             {item.notes && (
-              <p className="text-xs text-slate-400 italic mt-0.5 truncate">{item.notes}</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 italic mt-0.5 truncate">{item.notes}</p>
             )}
           </div>
         </div>
@@ -141,8 +148,8 @@ export const ItemCard: React.FC<ItemCardProps> = ({
           </span>
 
           {isLowStock && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200 font-medium">
-              <AlertTriangle className="w-3 h-3 text-amber-600" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 font-medium">
+              <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
               <span>Low Stock (min: {threshold})</span>
             </span>
           )}
@@ -150,23 +157,23 @@ export const ItemCard: React.FC<ItemCardProps> = ({
       </div>
 
       {/* Quantity bar & Quick actions */}
-      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
         {/* Quantity Controls */}
-        <div className="flex items-center bg-slate-100 rounded-lg p-0.5">
+        <div className="flex items-center bg-slate-100 dark:bg-slate-700/60 rounded-lg p-0.5">
           <button
             onClick={() => onUpdateQuantity(item.id, -1)}
             disabled={item.quantity <= 0}
-            className="p-1 rounded-md hover:bg-white text-slate-600 disabled:opacity-30 transition-colors"
+            className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition-colors"
             title="Decrease quantity by 1"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <span className="px-2 text-xs font-bold text-slate-800 min-w-12 text-center">
-            {item.quantity} <span className="font-normal text-[11px] text-slate-500">{item.unit}</span>
+          <span className="px-2 text-xs font-bold text-slate-800 dark:text-slate-100 min-w-12 text-center">
+            {item.quantity} <span className="font-normal text-[11px] text-slate-500 dark:text-slate-400">{item.unit}</span>
           </span>
           <button
             onClick={() => onUpdateQuantity(item.id, 1)}
-            className="p-1 rounded-md hover:bg-white text-slate-600 transition-colors"
+            className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors"
             title="Increase quantity by 1"
             aria-label="+1"
           >
@@ -179,7 +186,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
           {onCookWithThis && (
             <button
               onClick={() => onCookWithThis(item)}
-              className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+              className="p-1.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg transition-colors"
               title="Find AI recipes with this item"
             >
               <Sparkles className="w-4 h-4" />
@@ -188,7 +195,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
 
           <button
             onClick={() => onEdit(item)}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 rounded-lg transition-colors"
             title="Edit Item"
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -196,7 +203,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
 
           <button
             onClick={() => onDelete(item.id)}
-            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
             title="Delete Item"
           >
             <Trash2 className="w-3.5 h-3.5" />
