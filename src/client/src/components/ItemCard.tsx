@@ -199,8 +199,8 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             <button
               onClick={() => onLogWasteOrConsumption(item)}
               className="p-1.5 text-slate-400 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-lg transition-colors"
-              title="Registra Consumo o Spreco"
-              aria-label="Registra Consumo o Spreco"
+              title="Log Consumption or Waste"
+              aria-label="Log Consumption or Waste"
             >
               <Utensils className="w-3.5 h-3.5" />
             </button>

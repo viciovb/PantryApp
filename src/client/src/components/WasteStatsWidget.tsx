@@ -28,17 +28,17 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
           </div>
           <div>
             <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
-              Impatto & Anti-Spreco (Food Waste Tracker)
+              Food Waste & Impact Tracker
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Monitora i consumi ed evita gli sprechi della tua dispensa
+              Track consumption and prevent pantry waste
             </p>
           </div>
         </div>
 
         {totalLogged > 0 && (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200/60 dark:border-emerald-800/60 self-start sm:self-auto">
-            <span>Tasso di cibo consumato: {savedRate}%</span>
+            <span>Food Saved Rate: {savedRate}%</span>
           </div>
         )}
       </div>
@@ -49,10 +49,10 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
             <Check className="w-6 h-6" />
           </div>
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-            Nessun alimento registrato come consumato o sprecato
+            No items recorded as consumed or wasted yet
           </p>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-sm mx-auto">
-            Quando finisci o rimuovi un prodotto dalla dispensa, registra se è stato consumato o sprecato per monitorare le statistiche!
+            When you finish or remove an item, record whether it was consumed or wasted to track statistics!
           </p>
         </div>
       ) : (
@@ -62,31 +62,31 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
             {/* Consumed */}
             <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40">
               <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider">Consumati</span>
+                <span className="text-xs font-bold uppercase tracking-wider">Consumed</span>
                 <Utensils className="w-4 h-4" />
               </div>
               <p className="text-2xl font-black text-slate-900 dark:text-slate-100">{consumedCount}</p>
               <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                {savedRate}% dei prodotti totali
+                {savedRate}% of total items
               </p>
             </div>
 
             {/* Wasted */}
             <div className="p-4 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-900/40">
               <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider">Sprecati</span>
+                <span className="text-xs font-bold uppercase tracking-wider">Wasted</span>
                 <Trash2 className="w-4 h-4" />
               </div>
               <p className="text-2xl font-black text-slate-900 dark:text-slate-100">{wastedCount}</p>
               <p className="text-[11px] text-rose-700 dark:text-rose-400 mt-0.5">
-                {wasteRate}% di tasso di spreco
+                {wasteRate}% waste rate
               </p>
             </div>
 
             {/* Savings Score */}
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70">
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider">Salvataggio</span>
+                <span className="text-xs font-bold uppercase tracking-wider">Saved Rate</span>
                 <TrendingUp className="w-4 h-4 text-emerald-500" />
               </div>
               <p className="text-2xl font-black text-slate-900 dark:text-slate-100">{savedRate}%</p>
@@ -105,11 +105,11 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
             <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-700/60 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <AlertOctagon className="w-3.5 h-3.5 text-amber-500" />
-                Cause di Spreco
+                Causes of Waste
               </h4>
               {reasonsBreakdown.length === 0 ? (
                 <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
-                  Nessun prodotto sprecato registrato! 👏
+                  No wasted food recorded! 👏
                 </p>
               ) : (
                 <div className="space-y-1.5 pt-1">
@@ -128,11 +128,11 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
             {/* Recent logs */}
             <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-700/60 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Ultime Registrazioni
+                Recent Activity
               </h4>
               {recentLogs.length === 0 ? (
                 <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">
-                  Nessuna attività recente.
+                  No recent activity yet.
                 </p>
               ) : (
                 <div className="space-y-1.5 pt-1 max-h-36 overflow-y-auto">
@@ -158,7 +158,7 @@ export const WasteStatsWidget: React.FC<WasteStatsWidgetProps> = ({
                               : 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60'
                           }`}
                         >
-                          {log.action === 'consumed' ? 'Consumato' : log.reason || 'Spreco'}
+                          {log.action === 'consumed' ? 'Consumed' : log.reason || 'Wasted'}
                         </span>
                         {onEditLog && (
                           <button

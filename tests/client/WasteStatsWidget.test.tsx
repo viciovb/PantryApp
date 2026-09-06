@@ -22,8 +22,8 @@ describe('WasteStatsWidget Component', () => {
 
     render(<WasteStatsWidget stats={emptyStats} />);
 
-    expect(screen.getByText(/Impatto & Anti-Spreco/i)).toBeDefined();
-    expect(screen.getByText(/Nessun alimento registrato come consumato o sprecato/i)).toBeDefined();
+    expect(screen.getByText(/Food Waste & Impact Tracker/i)).toBeDefined();
+    expect(screen.getByText(/No items recorded as consumed or wasted yet/i)).toBeDefined();
   });
 
   it('renders metrics, rates, and breakdown when stats exist', () => {

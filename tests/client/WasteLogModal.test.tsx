@@ -35,11 +35,11 @@ describe('WasteLogModal Component', () => {
       />
     );
 
-    expect(screen.getByText('Registro Consumo & Spreco')).toBeDefined();
+    expect(screen.getByText('Food Waste & Consumption Log')).toBeDefined();
     expect(screen.getByText('Fresh Strawberries')).toBeDefined();
     expect(screen.getByText('2 packs')).toBeDefined();
-    expect(screen.getAllByText(/Consumato/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/Spreco/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Consumed/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Wasted/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('submits consumed log on confirm', () => {
@@ -53,7 +53,7 @@ describe('WasteLogModal Component', () => {
       />
     );
 
-    const submitBtn = screen.getByRole('button', { name: /Registra Consumo e Rimuovi/i });
+    const submitBtn = screen.getByRole('button', { name: /Log Consumption & Remove/i });
     fireEvent.click(submitBtn);
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
@@ -75,17 +75,17 @@ describe('WasteLogModal Component', () => {
       />
     );
 
-    const wasteOptionBtn = screen.getByRole('button', { name: /Spreco/i });
+    const wasteOptionBtn = screen.getByRole('button', { name: /Wasted/i });
     fireEvent.click(wasteOptionBtn);
 
-    const submitBtn = screen.getByRole('button', { name: /Registra Spreco e Rimuovi/i });
+    const submitBtn = screen.getByRole('button', { name: /Log Waste & Remove/i });
     fireEvent.click(submitBtn);
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
       item_id: 10,
       name: 'Fresh Strawberries',
       action: 'wasted',
-      reason: 'Scaduto'
+      reason: 'Expired'
     }));
   });
 
@@ -100,7 +100,7 @@ describe('WasteLogModal Component', () => {
       />
     );
 
-    const skipBtn = screen.getByRole('button', { name: /Elimina senza registrare statistiche/i });
+    const skipBtn = screen.getByRole('button', { name: /Delete without recording stats/i });
     fireEvent.click(skipBtn);
 
     expect(onConfirm).toHaveBeenCalledWith(null);

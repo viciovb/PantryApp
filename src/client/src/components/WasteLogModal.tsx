@@ -19,23 +19,23 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
 
   const [action, setAction] = useState<'consumed' | 'wasted'>('consumed');
   const [quantity, setQuantity] = useState<number>(item.quantity || 1);
-  const [reason, setReason] = useState<string>('Consumato interamente');
+  const [reason, setReason] = useState<string>('Entirely consumed');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (item) {
       setQuantity(item.quantity || 1);
       setAction('consumed');
-      setReason('Consumato interamente');
+      setReason('Entirely consumed');
     }
   }, [item]);
 
   const handleActionChange = (newAction: 'consumed' | 'wasted') => {
     setAction(newAction);
     if (newAction === 'consumed') {
-      setReason('Consumato interamente');
+      setReason('Entirely consumed');
     } else {
-      setReason('Scaduto');
+      setReason('Expired');
     }
   };
 
@@ -75,10 +75,10 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm sm:text-base">
-                Registro Consumo & Spreco
+                Food Waste & Consumption Log
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Come hai utilizzato questo prodotto?
+                How did you use or dispose of this item?
               </p>
             </div>
           </div>
@@ -96,21 +96,21 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
           {/* Target Item Pill */}
           <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
             <div>
-              <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Prodotto</p>
+              <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Item</p>
               <h4 className="font-bold text-slate-800 dark:text-slate-100 text-sm">{item.name}</h4>
             </div>
             <div className="text-right">
               <span className="text-xs font-bold px-2.5 py-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                 {item.quantity} {item.unit}
               </span>
-              <p className="text-[11px] text-slate-400 mt-1">{item.location || 'Dispensa'}</p>
+              <p className="text-[11px] text-slate-400 mt-1">{item.location || 'Pantry'}</p>
             </div>
           </div>
 
           {/* Action Selector Buttons */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-              Esito
+              Outcome
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -123,8 +123,8 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
                 }`}
               >
                 <CheckCircle className={`w-6 h-6 mb-1.5 ${action === 'consumed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
-                <span className="text-xs font-bold">🍽️ Consumato</span>
-                <span className="text-[10px] opacity-75 mt-0.5">Mangiato / Cucinato</span>
+                <span className="text-xs font-bold">🍽️ Consumed</span>
+                <span className="text-[10px] opacity-75 mt-0.5">Eaten / Cooked</span>
               </button>
 
               <button
@@ -137,8 +137,8 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
                 }`}
               >
                 <Trash2 className={`w-6 h-6 mb-1.5 ${action === 'wasted' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`} />
-                <span className="text-xs font-bold">🗑️ Spreco</span>
-                <span className="text-[10px] opacity-75 mt-0.5">Scaduto / Deteriorato</span>
+                <span className="text-xs font-bold">🗑️ Wasted</span>
+                <span className="text-[10px] opacity-75 mt-0.5">Expired / Spoiled</span>
               </button>
             </div>
           </div>
@@ -147,7 +147,7 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
           <div className="grid grid-cols-2 gap-3 items-center">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Quantità
+                Quantity
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -168,7 +168,7 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
             {/* Reason selector */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Motivazione
+                Reason
               </label>
               {action === 'consumed' ? (
                 <select
@@ -176,10 +176,10 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
                   onChange={e => setReason(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="Consumato interamente">Consumato interamente</option>
-                  <option value="Usato per ricetta">Usato per ricetta</option>
-                  <option value="Snack veloce">Snack veloce</option>
-                  <option value="Altro">Altro</option>
+                  <option value="Entirely consumed">Entirely consumed</option>
+                  <option value="Used in recipe">Used in recipe</option>
+                  <option value="Quick snack">Quick snack</option>
+                  <option value="Other">Other</option>
                 </select>
               ) : (
                 <select
@@ -187,11 +187,11 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
                   onChange={e => setReason(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-rose-700 dark:text-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 >
-                  <option value="Scaduto">Scaduto</option>
-                  <option value="Ammuffito / Deteriorato">Ammuffito / Deteriorato</option>
-                  <option value="Avanzi dimenticati">Avanzi dimenticati</option>
-                  <option value="Confezione danneggiata">Confezione danneggiata</option>
-                  <option value="Altro">Altro</option>
+                  <option value="Expired">Expired</option>
+                  <option value="Spoiled / Moldy">Spoiled / Moldy</option>
+                  <option value="Leftovers forgotten">Leftovers forgotten</option>
+                  <option value="Damaged packaging">Damaged packaging</option>
+                  <option value="Other">Other</option>
                 </select>
               )}
             </div>
@@ -211,7 +211,7 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
             }`}
           >
             {action === 'consumed' ? <CheckCircle className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
-            <span>Registra {action === 'consumed' ? 'Consumo' : 'Spreco'} e Rimuovi</span>
+            <span>Log {action === 'consumed' ? 'Consumption' : 'Waste'} & Remove</span>
           </button>
 
           <div className="flex items-center justify-between text-xs pt-1">
@@ -221,14 +221,14 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
               onClick={() => handleSubmit(false)}
               className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 underline font-medium"
             >
-              Elimina senza registrare statistiche
+              Delete without recording stats
             </button>
             <button
               type="button"
               onClick={onClose}
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
-              Annulla
+              Cancel
             </button>
           </div>
         </div>
