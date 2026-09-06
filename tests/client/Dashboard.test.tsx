@@ -1,0 +1,85 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { Dashboard } from '../../src/client/src/components/Dashboard.js';
+import { PantryItem } from '../../src/client/src/types.js';
+
+describe('Dashboard Component', () => {
+  const mockItems: PantryItem[] = [
+    {
+      id: 1,
+      name: 'Fresh Milk',
+      brand: 'Tesco',
+      category: 'Dairy',
+      image_url: null,
+      quantity: 0.5,
+      unit: 'l',
+      expiry_date: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0], // Tomorrow
+      low_stock_threshold: 1,
+      notes: null,
+      created_at: '2026-09-01',
+      updated_at: '2026-09-01'
+    },
+    {
+      id: 2,
+      name: 'Cornflakes',
+      brand: "Kellogg's",
+      category: 'Cereal',
+      image_url: null,
+      quantity: 500,
+      unit: 'g',
+      expiry_date: '2027-01-01',
+      low_stock_threshold: 100,
+      notes: null,
+      created_at: '2026-09-01',
+      updated_at: '2026-09-01'
+    }
+  ];
+
+  it('renders KPI summary cards and alert sections', () => {
+    render(
+      <Dashboard
+        items={mockItems}
+        defaultThreshold={1}
+        onUpdateQuantity={vi.fn()}
+        onEditItem={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onCookWithItem={vi.fn()}
+        onOpenAddModal={vi.fn()}
+      />
+    );
+
+    // KPI cards
+    expect(screen.getByText(/Total Items/i)).toBeDefined();
+    expect(screen.getAllByText(/Expiring Soon/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Running Low/i).length).toBeGreaterThan(0);
+
+    // Expiring & Low Stock alerts
+    expect(screen.getAllByText(/Fresh Milk/i).length).toBeGreaterThan(0);
+  });
+
+  it('calls onUpdateQuantity when increment or decrement buttons are clicked', async () => {
+    const handleUpdateQuantity = vi.fn();
+    render(
+      <Dashboard
+        items={mockItems}
+        defaultThreshold={1}
+        onUpdateQuantity={handleUpdateQuantity}
+        onEditItem={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onCookWithItem={vi.fn()}
+        onOpenAddModal={vi.fn()}
+      />
+    );
+
+    const plusBtns = screen.getAllByRole('button', { name: /\+1/i });
+    await act(async () => {
+      fireEvent.click(plusBtns[0]);
+    });
+
+    expect(handleUpdateQuantity).toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,274 @@
+import React, { useState, useMemo } from 'react';
+import { Package, Clock, AlertTriangle, Plus, Search, Sparkles } from 'lucide-react';
+import { PantryItem } from '../types.js';
+import { ItemCard, getExpiryStatus } from './ItemCard.js';
+
+interface DashboardProps {
+  items: PantryItem[];
+  defaultThreshold: number;
+  onUpdateQuantity: (id: number, delta: number) => void;
+  onEditItem: (item: PantryItem) => void;
+  onDeleteItem: (id: number) => void;
+  onCookWithItem: (item?: PantryItem) => void;
+  onOpenAddModal: () => void;
+}
+
+export const Dashboard: React.FC<DashboardProps> = ({
+  items,
+  defaultThreshold,
+  onUpdateQuantity,
+  onEditItem,
+  onDeleteItem,
+  onCookWithItem,
+  onOpenAddModal
+}) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  // Categories list
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    items.forEach(i => {
+      if (i.category) set.add(i.category);
+    });
+    return Array.from(set).sort();
+  }, [items]);
+
+  // Expiring items (<= 2 days or already expired)
+  const expiringItems = useMemo(() => {
+    return items.filter(item => {
+      const status = getExpiryStatus(item.expiry_date);
+      return status.isExpiringSoon;
+    }).sort((a, b) => {
+      if (!a.expiry_date) return 1;
+      if (!b.expiry_date) return -1;
+      return a.expiry_date.localeCompare(b.expiry_date);
+    });
+  }, [items]);
+
+  // Low stock items
+  const lowStockItems = useMemo(() => {
+    return items.filter(item => {
+      const threshold = item.low_stock_threshold !== null && item.low_stock_threshold !== undefined
+        ? item.low_stock_threshold
+        : defaultThreshold;
+      return item.quantity <= threshold;
+    }).sort((a, b) => a.quantity - b.quantity);
+  }, [items, defaultThreshold]);
+
+  // Filtered inventory
+  const filteredItems = useMemo(() => {
+    return items.filter(item => {
+      const matchesSearch = !searchTerm.trim() ||
+        item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (item.brand && item.brand.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (item.barcode && item.barcode.includes(searchTerm));
+
+      const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
+
+      return matchesSearch && matchesCat;
+    });
+  }, [items, searchTerm, selectedCategory]);
+
+  return (
+    <div className="space-y-8">
+      {/* KPI Cards Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Total Items */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <Package className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Items</p>
+            <p className="text-2xl font-bold text-slate-900">{items.length}</p>
+          </div>
+        </div>
+
+        {/* Expiring Soon */}
+        <div className="bg-white p-5 rounded-2xl border border-rose-100 shadow-sm flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <Clock className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">Expiring Soon</p>
+              <p className="text-2xl font-bold text-rose-900">{expiringItems.length}</p>
+            </div>
+          </div>
+          {expiringItems.length > 0 && (
+            <button
+              onClick={() => onCookWithItem()}
+              className="text-xs font-medium px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors flex items-center gap-1"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Cook now</span>
+            </button>
+          )}
+        </div>
+
+        {/* Running Low */}
+        <div className="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">Running Low</p>
+            <p className="text-2xl font-bold text-amber-900">{lowStockItems.length}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Priority Section 1: Expiring Soon */}
+      {expiringItems.length > 0 && (
+        <section className="bg-rose-50/40 rounded-2xl p-5 border border-rose-100">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-rose-600" />
+              <h2 className="text-base font-bold text-slate-900">
+                Expiring Soon (Within 2 Days or Overdue)
+              </h2>
+            </div>
+            <button
+              onClick={() => onCookWithItem()}
+              className="text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm flex items-center gap-1.5 hover:bg-emerald-50 transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Suggest AI Recipes for these</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {expiringItems.slice(0, 6).map(item => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                defaultThreshold={defaultThreshold}
+                onUpdateQuantity={onUpdateQuantity}
+                onEdit={onEditItem}
+                onDelete={onDeleteItem}
+                onCookWithThis={onCookWithItem}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Priority Section 2: Low Stock */}
+      {lowStockItems.length > 0 && (
+        <section className="bg-amber-50/40 rounded-2xl p-5 border border-amber-100">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
+              <h2 className="text-base font-bold text-slate-900">
+                Running Low on Stock
+              </h2>
+            </div>
+            <span className="text-xs text-amber-800 font-medium">
+              Items at or below restock threshold
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {lowStockItems.slice(0, 6).map(item => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                defaultThreshold={defaultThreshold}
+                onUpdateQuantity={onUpdateQuantity}
+                onEdit={onEditItem}
+                onDelete={onDeleteItem}
+                onCookWithThis={onCookWithItem}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Full Pantry Inventory */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Pantry Inventory</h2>
+            <p className="text-xs text-slate-500">Manage and browse all items in your kitchen</p>
+          </div>
+
+          {/* Search and Category Filter */}
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search items, brands..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 w-44 sm:w-60"
+              />
+            </div>
+
+            {categories.length > 0 && (
+              <select
+                value={selectedCategory}
+                onChange={e => setSelectedCategory(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="all">All Categories</option>
+                {categories.map(c => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <button
+              onClick={onOpenAddModal}
+              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Add Item</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Grid or Empty state */}
+        {filteredItems.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredItems.map(item => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                defaultThreshold={defaultThreshold}
+                onUpdateQuantity={onUpdateQuantity}
+                onEdit={onEditItem}
+                onDelete={onDeleteItem}
+                onCookWithThis={onCookWithItem}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center flex flex-col items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <Package className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800 mb-1">
+              {searchTerm || selectedCategory !== 'all' ? 'No matching products' : 'Your pantry is empty'}
+            </h3>
+            <p className="text-xs text-slate-500 max-w-sm mb-4">
+              {searchTerm || selectedCategory !== 'all'
+                ? 'Try adjusting your search query or filter.'
+                : 'Scan barcodes or add items manually to start tracking your groceries and get AI recipe ideas.'}
+            </p>
+            <button
+              onClick={onOpenAddModal}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add First Item</span>
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};
