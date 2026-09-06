@@ -13,16 +13,135 @@ import {
   Bell,
   BellRing,
   Send,
-  HelpCircle
+  HelpCircle,
+  Mic,
+  Copy
 } from 'lucide-react';
 import { AppSettings } from '../types.js';
-import { exportBackup, importBackup, testTelegram, triggerTelegramAlerts } from '../api.js';
+import { exportBackup, importBackup, testTelegram, triggerTelegramAlerts, regenerateAlexaKey } from '../api.js';
 
 interface SettingsViewProps {
   settings: AppSettings;
   onSaveSettings: (settings: AppSettings) => Promise<void> | void;
   onRestoreComplete: () => void;
 }
+
+const ALEXA_INTERACTION_MODEL_JSON = JSON.stringify({
+  interactionModel: {
+    languageModel: {
+      invocationName: "dispensa",
+      intents: [
+        { name: "AMAZON.CancelIntent", samples: ["annulla", "cancella"] },
+        { name: "AMAZON.HelpIntent", samples: ["aiuto", "cosa posso fare", "come funziona"] },
+        { name: "AMAZON.StopIntent", samples: ["basta", "stop", "esci", "chiudi"] },
+        { name: "AMAZON.NavigateHomeIntent", samples: [] },
+        {
+          name: "AggiungiSpesaIntent",
+          slots: [{ name: "prodotto", type: "AMAZON.Food" }],
+          samples: [
+            "aggiungi {prodotto}",
+            "aggiungi {prodotto} alla spesa",
+            "aggiungi {prodotto} alla lista",
+            "aggiungi {prodotto} alla lista della spesa",
+            "metti {prodotto} nella spesa",
+            "metti {prodotto} nella lista della spesa",
+            "segna {prodotto}",
+            "compra {prodotto}",
+            "ricordami di comprare {prodotto}"
+          ]
+        }
+      ],
+      types: []
+    }
+  }
+}, null, 2);
+
+const getAlexaLambdaCode = (endpointUrl: string, apiKey: string) => `/* Skill Alexa per Pantry App */
+const Alexa = require('ask-sdk-core');
+
+const PANTRY_URL = '${endpointUrl}';
+const ALEXA_API_KEY = '${apiKey}';
+
+async function aggiungiProdottoPantry(prodotto) {
+  const response = await fetch(PANTRY_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': ALEXA_API_KEY
+    },
+    body: JSON.stringify({ item: prodotto })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || \`Errore HTTP \${response.status}\`);
+  }
+  return await response.json();
+}
+
+const LaunchRequestHandler = {
+  canHandle(handlerInput) {
+    return Alexa.getRequestType(handlerInput.requestEnvelope) === 'LaunchRequest';
+  },
+  handle(handlerInput) {
+    const speakOutput = 'Ciao! Sono Dispensa. Cosa vuoi aggiungere alla tua lista della spesa? Ad esempio: aggiungi latte.';
+    return handlerInput.responseBuilder.speak(speakOutput).reprompt('Cosa vuoi aggiungere?').getResponse();
+  }
+};
+
+const AggiungiSpesaIntentHandler = {
+  canHandle(handlerInput) {
+    return Alexa.getRequestType(handlerInput.requestEnvelope) === 'IntentRequest'
+      && Alexa.getIntentName(handlerInput.requestEnvelope) === 'AggiungiSpesaIntent';
+  },
+  async handle(handlerInput) {
+    const slots = handlerInput.requestEnvelope.request.intent.slots;
+    const prodotto = slots && slots.prodotto && slots.prodotto.value;
+    if (!prodotto) {
+      return handlerInput.responseBuilder.speak('Non ho capito quale prodotto aggiungere. Riprova.').getResponse();
+    }
+    try {
+      const result = await aggiungiProdottoPantry(prodotto);
+      return handlerInput.responseBuilder.speak(result.message || \`Ho aggiunto \${prodotto} alla spesa!\`).getResponse();
+    } catch (err) {
+      return handlerInput.responseBuilder.speak('Non sono riuscito a contattare la tua Dispensa. Verifica la connessione o che Tailscale sia attivo sulla tua macchina.').getResponse();
+    }
+  }
+};
+
+const HelpIntentHandler = {
+  canHandle(handlerInput) {
+    return Alexa.getRequestType(handlerInput.requestEnvelope) === 'IntentRequest'
+      && Alexa.getIntentName(handlerInput.requestEnvelope) === 'AMAZON.HelpIntent';
+  },
+  handle(handlerInput) {
+    return handlerInput.responseBuilder.speak('Puoi dirmi: aggiungi il latte alla lista della spesa.').getResponse();
+  }
+};
+
+const CancelAndStopIntentHandler = {
+  canHandle(handlerInput) {
+    return Alexa.getRequestType(handlerInput.requestEnvelope) === 'IntentRequest'
+      && (Alexa.getIntentName(handlerInput.requestEnvelope) === 'AMAZON.CancelIntent'
+        || Alexa.getIntentName(handlerInput.requestEnvelope) === 'AMAZON.StopIntent');
+  },
+  handle(handlerInput) {
+    return handlerInput.responseBuilder.speak('A presto!').getResponse();
+  }
+};
+
+const ErrorHandler = {
+  canHandle() { return true; },
+  handle(handlerInput) {
+    return handlerInput.responseBuilder.speak('Si è verificato un errore momentaneo. Riprova tra poco.').getResponse();
+  }
+};
+
+exports.handler = Alexa.SkillBuilders.custom()
+  .addRequestHandlers(LaunchRequestHandler, AggiungiSpesaIntentHandler, HelpIntentHandler, CancelAndStopIntentHandler)
+  .addErrorHandlers(ErrorHandler)
+  .lambda();
+`;
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
@@ -45,6 +164,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [triggeringAlerts, setTriggeringAlerts] = useState(false);
   const [telegramFeedback, setTelegramFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Alexa Voice Assistant States
+  const [alexaEnabled, setAlexaEnabled] = useState(false);
+  const [alexaApiKey, setAlexaApiKey] = useState('');
+  const [showAlexaKey, setShowAlexaKey] = useState(false);
+  const [regeneratingAlexaKey, setRegeneratingAlexaKey] = useState(false);
+  const [savingAlexa, setSavingAlexa] = useState(false);
+  const [alexaSaveSuccess, setAlexaSaveSuccess] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedLambda, setCopiedLambda] = useState(false);
+  const [copiedModel, setCopiedModel] = useState(false);
+
   // Backup & Restore states
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -59,6 +190,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setTelegramToken(settings.telegram_bot_token || '');
       setTelegramChatId(settings.telegram_chat_id || '');
       setTelegramAlertDays(settings.telegram_alert_days || '3');
+      setAlexaEnabled(settings.alexa_enabled === 'true');
+      setAlexaApiKey(settings.alexa_api_key || '');
     }
   }, [settings]);
 
@@ -67,12 +200,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       setSaving(true);
       await onSaveSettings({
+        ...settings,
         default_low_stock_threshold: defaultThreshold,
         gemini_api_key: geminiApiKey.trim(),
         telegram_enabled: telegramEnabled ? 'true' : 'false',
         telegram_bot_token: telegramToken.trim(),
         telegram_chat_id: telegramChatId.trim(),
-        telegram_alert_days: telegramAlertDays
+        telegram_alert_days: telegramAlertDays,
+        alexa_enabled: alexaEnabled ? 'true' : 'false',
+        alexa_api_key: alexaApiKey.trim()
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -80,6 +216,72 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       // ignore
     } finally {
       setSaving(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, type: 'key' | 'url' | 'lambda' | 'model') => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      // ignore clipboard error
+    }
+    if (type === 'key') {
+      setCopiedKey(true);
+      setTimeout(() => setCopiedKey(false), 2500);
+    } else if (type === 'url') {
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2500);
+    } else if (type === 'lambda') {
+      setCopiedLambda(true);
+      setTimeout(() => setCopiedLambda(false), 2500);
+    } else if (type === 'model') {
+      setCopiedModel(true);
+      setTimeout(() => setCopiedModel(false), 2500);
+    }
+  };
+
+  const handleSaveAlexa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSavingAlexa(true);
+      await onSaveSettings({
+        ...settings,
+        default_low_stock_threshold: defaultThreshold,
+        gemini_api_key: geminiApiKey.trim(),
+        telegram_enabled: telegramEnabled ? 'true' : 'false',
+        telegram_bot_token: telegramToken.trim(),
+        telegram_chat_id: telegramChatId.trim(),
+        telegram_alert_days: telegramAlertDays,
+        alexa_enabled: alexaEnabled ? 'true' : 'false',
+        alexa_api_key: alexaApiKey.trim()
+      });
+      setAlexaSaveSuccess(true);
+      setTimeout(() => setAlexaSaveSuccess(false), 3000);
+    } catch {
+      // ignore
+    } finally {
+      setSavingAlexa(false);
+    }
+  };
+
+  const handleRegenerateKey = async () => {
+    if (!window.confirm('Sei sicuro di voler rigenerare la chiave API Alexa? Dovrai aggiornarla nella configurazione della Skill su Amazon.')) {
+      return;
+    }
+    try {
+      setRegeneratingAlexaKey(true);
+      const res = await regenerateAlexaKey();
+      setAlexaApiKey(res.alexa_api_key);
+      await onSaveSettings({
+        ...settings,
+        alexa_api_key: res.alexa_api_key
+      });
+    } catch (err) {
+      console.error('Failed to regenerate key:', err);
+    } finally {
+      setRegeneratingAlexaKey(false);
     }
   };
 
@@ -455,6 +657,163 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             <span>Salva Configurazione Telegram</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Alexa Voice Assistant Section */}
+      <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
+          <div className="flex items-center gap-2">
+            <Mic className="w-5 h-5 text-indigo-500 dark:text-indigo-400" />
+            <div>
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Assistente Vocale Alexa</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Aggiungi prodotti alla spesa parlando con i tuoi dispositivi Amazon Echo</p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={alexaEnabled}
+              onChange={e => setAlexaEnabled(e.target.checked)}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-500"></div>
+            <span className="ml-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {alexaEnabled ? 'Attivo' : 'Disattivato'}
+            </span>
+          </label>
+        </div>
+
+        {alexaSaveSuccess && (
+          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs sm:text-sm flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Configurazione Alexa salvata con successo!</span>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {/* API Key */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label htmlFor="alexa-key-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">
+                Alexa API Key
+              </label>
+              <button
+                type="button"
+                onClick={handleRegenerateKey}
+                disabled={regeneratingAlexaKey}
+                className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+              >
+                <RefreshCw className={`w-3 h-3 ${regeneratingAlexaKey ? 'animate-spin' : ''}`} />
+                <span>Rigenera Chiave</span>
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+              Chiave di sicurezza per autorizzare le chiamate provenienti dalla Skill Alexa verso la tua applicazione.
+            </p>
+            <div className="relative max-w-xl flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  id="alexa-key-input"
+                  type={showAlexaKey ? 'text' : 'password'}
+                  value={alexaApiKey}
+                  onChange={e => setAlexaApiKey(e.target.value)}
+                  placeholder="Generata automaticamente..."
+                  className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAlexaKey(!showAlexaKey)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  {showAlexaKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyToClipboard(alexaApiKey, 'key')}
+                className="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0"
+              >
+                {copiedKey ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedKey ? 'Copiata!' : 'Copia'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Endpoint URL Helper */}
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/80 dark:border-slate-700 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Endpoint Webhook (Tailscale Funnel):</span>
+              <button
+                type="button"
+                onClick={() => copyToClipboard(`${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/alexa/shopping-list`, 'url')}
+                className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+              >
+                {copiedUrl ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                <span>{copiedUrl ? 'Copiato!' : 'Copia URL'}</span>
+              </button>
+            </div>
+            <code className="block p-2 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-600 text-xs text-slate-800 dark:text-slate-200 font-mono break-all select-all">
+              {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/alexa/shopping-list
+            </code>
+            <p className="text-[11px] text-slate-400 dark:text-slate-400">
+              * Incolla questo URL nella variabile <code>PANTRY_URL</code> del codice della tua Skill Alexa.
+            </p>
+          </div>
+
+          {/* Quick Copy Skill Assets Buttons */}
+          <div className="pt-2">
+            <p className="text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-2">
+              Pacchetto Skill Alexa Pronto all'Uso
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => copyToClipboard(getAlexaLambdaCode(`${typeof window !== 'undefined' ? window.location.origin : 'https://tua-vm.ts.net'}/api/alexa/shopping-list`, alexaApiKey), 'lambda')}
+                className="p-3 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800/60 rounded-xl text-left transition-colors flex items-center justify-between"
+              >
+                <div>
+                  <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 block">Codice Lambda (index.js)</span>
+                  <span className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">Già precompilato con URL e API Key</span>
+                </div>
+                {copiedLambda ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => copyToClipboard(ALEXA_INTERACTION_MODEL_JSON, 'model')}
+                className="p-3 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/40 border border-purple-200 dark:border-purple-800/60 rounded-xl text-left transition-colors flex items-center justify-between"
+              >
+                <div>
+                  <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">Modello Vocale (JSON)</span>
+                  <span className="text-[11px] text-purple-700/80 dark:text-purple-300/80">Invocazioni ed espressioni in italiano</span>
+                </div>
+                {copiedModel ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-purple-600 dark:text-purple-400" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Setup Guide Info */}
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/30 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+            <span className="font-bold text-slate-800 dark:text-slate-200 block">Come attivarla in 3 passaggi:</span>
+            <ol className="list-decimal pl-4 space-y-1 text-slate-500 dark:text-slate-400">
+              <li>Sulla tua VM attiva Tailscale Funnel: <code className="text-slate-700 dark:text-slate-300">tailscale funnel --bg 3000</code></li>
+              <li>Vai su <a href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener noreferrer" className="text-indigo-600 dark:text-indigo-400 underline font-medium">developer.amazon.com</a>, crea una Skill con nome <strong>Dispensa</strong> e hosting <strong>Alexa-hosted (Node.js)</strong>.</li>
+              <li>Incolla il Modello Vocale in <em>JSON Editor</em> e il Codice Lambda in <em>Code</em>, poi clicca su <strong>Deploy</strong>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end">
+          <button
+            type="button"
+            onClick={handleSaveAlexa}
+            disabled={savingAlexa}
+            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2"
+          >
+            {savingAlexa ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            <span>Salva Configurazione Alexa</span>
           </button>
         </div>
       </div>

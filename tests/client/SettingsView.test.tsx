@@ -81,4 +81,33 @@ describe('SettingsView Component', () => {
       telegram_chat_id: '998877'
     }));
   });
+
+  it('renders Alexa voice assistant settings and saves configuration', async () => {
+    const handleSave = vi.fn();
+    render(
+      <SettingsView
+        settings={{
+          default_low_stock_threshold: '1',
+          alexa_enabled: 'true',
+          alexa_api_key: 'test-alexa-key-123'
+        }}
+        onSaveSettings={handleSave}
+        onRestoreComplete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Assistente Vocale Alexa/i)).toBeDefined();
+    const keyInput = screen.getByLabelText(/Alexa API Key/i) as HTMLInputElement;
+    expect(keyInput.value).toBe('test-alexa-key-123');
+
+    const saveAlexaBtn = screen.getByRole('button', { name: /Salva Configurazione Alexa/i });
+    await act(async () => {
+      fireEvent.click(saveAlexaBtn);
+    });
+
+    expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({
+      alexa_enabled: 'true',
+      alexa_api_key: 'test-alexa-key-123'
+    }));
+  });
 });

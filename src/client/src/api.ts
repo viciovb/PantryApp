@@ -100,6 +100,14 @@ export async function updateSettings(settings: AppSettings): Promise<AppSettings
   return res.json();
 }
 
+export async function regenerateAlexaKey(): Promise<{ alexa_api_key: string }> {
+  const res = await fetch(`${API_BASE}/settings/regenerate-alexa-key`, {
+    method: 'POST'
+  });
+  if (!res.ok) throw new Error('Failed to regenerate Alexa API key');
+  return res.json();
+}
+
 export async function exportBackup(): Promise<any> {
   const res = await fetch(`${API_BASE}/backup/export`);
   if (!res.ok) throw new Error('Failed to export backup');

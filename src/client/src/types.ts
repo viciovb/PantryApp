@@ -138,5 +138,7 @@ export interface AppSettings {
   telegram_enabled?: string;
   telegram_alert_days?: string;
   telegram_last_alert_at?: string;
+  alexa_api_key?: string;
+  alexa_enabled?: string;
   [key: string]: string | undefined;
 }
