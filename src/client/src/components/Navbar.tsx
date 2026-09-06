@@ -66,7 +66,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Package className="w-4 h-4" />
-              All Items
+              Categories & Items
             </button>
 
             <button

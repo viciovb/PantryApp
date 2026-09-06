@@ -8,6 +8,7 @@ import {
   getExpiringItems,
   getLowStockItems
 } from '../db/items.js';
+import { inferCategory } from '../services/categorizer.js';
 
 export const itemsRouter = Router();
 
@@ -61,7 +62,7 @@ itemsRouter.post('/', (req: Request, res: Response) => {
     name: name.trim(),
     barcode: barcode || null,
     brand: brand || null,
-    category: category || null,
+    category: (category && typeof category === 'string' && category.trim()) ? category.trim() : inferCategory(name.trim()),
     image_url: image_url || null,
     quantity: typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1,
     unit: unit || 'pcs',

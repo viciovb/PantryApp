@@ -82,4 +82,31 @@ describe('Dashboard Component', () => {
 
     expect(handleUpdateQuantity).toHaveBeenCalled();
   });
+
+  it('filters items by category chips and allows sorting', async () => {
+    render(
+      <Dashboard
+        items={mockItems}
+        defaultThreshold={1}
+        onUpdateQuantity={vi.fn()}
+        onEditItem={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onCookWithItem={vi.fn()}
+        onOpenAddModal={vi.fn()}
+      />
+    );
+
+    // Verify category chips exist
+    expect(screen.getByRole('button', { name: /Dairy/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Cereal/i })).toBeDefined();
+
+    // Verify sort controls
+    const sortSelect = screen.getByLabelText(/Sort by/i) as HTMLSelectElement;
+    expect(sortSelect).toBeDefined();
+
+    await act(async () => {
+      fireEvent.change(sortSelect, { target: { value: 'quantity' } });
+    });
+    expect(sortSelect.value).toBe('quantity');
+  });
 });

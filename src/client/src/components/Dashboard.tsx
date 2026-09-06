@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { Package, Clock, AlertTriangle, Plus, Search, Sparkles } from 'lucide-react';
+import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown } from 'lucide-react';
 import { PantryItem } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
+import { sortPantryItems, SortField, SortDirection } from '../utils/sorting.js';
+import { CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface DashboardProps {
   items: PantryItem[];
@@ -24,6 +26,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // Categories list
   const categories = useMemo(() => {
@@ -69,6 +73,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return matchesSearch && matchesCat;
     });
   }, [items, searchTerm, selectedCategory]);
+
+  // Sorted inventory
+  const sortedItems = useMemo(() => {
+    return sortPantryItems(filteredItems, sortField, sortDirection);
+  }, [filteredItems, sortField, sortDirection]);
+
+  const toggleSortDirection = () => {
+    setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
+  };
 
   return (
     <div className="space-y-8">
@@ -193,33 +206,46 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <p className="text-xs text-slate-500">Manage and browse all items in your kitchen</p>
           </div>
 
-          {/* Search and Category Filter */}
-          <div className="flex items-center gap-2">
+          {/* Search, Sort, and Add Item */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Search */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search items, brands..."
+                placeholder="Search items..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 w-44 sm:w-60"
+                className="pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 w-36 sm:w-48"
               />
             </div>
 
-            {categories.length > 0 && (
-              <select
-                value={selectedCategory}
-                onChange={e => setSelectedCategory(e.target.value)}
-                className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                <option value="all">All Categories</option>
-                {categories.map(c => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            )}
+            {/* Sort Field */}
+            <select
+              aria-label="Sort by"
+              value={sortField}
+              onChange={e => setSortField(e.target.value as SortField)}
+              className="px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="name">Sort: Name</option>
+              <option value="category">Sort: Category</option>
+              <option value="expiry_date">Sort: Expiry</option>
+              <option value="quantity">Sort: Quantity</option>
+            </select>
+
+            {/* Direction Toggle */}
+            <button
+              type="button"
+              onClick={toggleSortDirection}
+              title={`Sort ${sortDirection === 'asc' ? 'Ascending' : 'Descending'}`}
+              className="p-2 bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 text-xs font-medium flex items-center"
+            >
+              {sortDirection === 'asc' ? (
+                <ArrowUp className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <ArrowDown className="w-4 h-4 text-emerald-600" />
+              )}
+            </button>
 
             <button
               onClick={onOpenAddModal}
@@ -231,10 +257,50 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
+        {/* Category Filter Chips */}
+        {categories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('all')}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors flex items-center gap-1 ${
+                selectedCategory === 'all'
+                  ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <span>All ({items.length})</span>
+            </button>
+            {categories.map(c => {
+              const count = items.filter(i => i.category === c).length;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setSelectedCategory(selectedCategory === c ? 'all' : c)}
+                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex items-center gap-1.5 ${
+                    selectedCategory === c
+                      ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>{CATEGORY_ICONS[c] || '📦'}</span>
+                  <span>{c}</span>
+                  <span className={`text-[10px] px-1 rounded-full ${
+                    selectedCategory === c ? 'bg-emerald-700 text-emerald-100' : 'bg-slate-100 text-slate-500'
+                  }`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Grid or Empty state */}
-        {filteredItems.length > 0 ? (
+        {sortedItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredItems.map(item => (
+            {sortedItems.map(item => (
               <ItemCard
                 key={item.id}
                 item={item}

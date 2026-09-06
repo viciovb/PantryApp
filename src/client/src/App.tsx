@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar, TabType } from './components/Navbar.js';
 import { Dashboard } from './components/Dashboard.js';
+import { InventoryView } from './components/InventoryView.js';
 import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
@@ -216,7 +217,7 @@ export default function App() {
         )}
 
         {currentTab === 'inventory' && (
-          <Dashboard
+          <InventoryView
             items={items}
             defaultThreshold={defaultThreshold}
             onUpdateQuantity={handleUpdateQuantity}

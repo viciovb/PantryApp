@@ -3,6 +3,7 @@ import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loa
 import { PantryItem, CreateItemInput } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
 import { CameraCaptureModal } from './CameraCaptureModal.js';
+import { inferCategory, STANDARD_CATEGORIES, CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface ItemFormModalProps {
   isOpen: boolean;
@@ -39,6 +40,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [barcode, setBarcode] = useState('');
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState('');
+  const [categoryManuallySet, setCategoryManuallySet] = useState(false);
+  const [autoCategorized, setAutoCategorized] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unit, setUnit] = useState('pcs');
@@ -52,6 +55,15 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [lookupFeedback, setLookupFeedback] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
+  const handleNameChange = (newName: string) => {
+    setName(newName);
+    if (!categoryManuallySet && newName.trim().length > 1) {
+      const inferred = inferCategory(newName);
+      setCategory(inferred);
+      setAutoCategorized(true);
+    }
+  };
+
   const handleAutoFill = async (codeToLookup?: string) => {
     const code = (codeToLookup || barcode).trim();
     if (!code) return;
@@ -63,7 +75,14 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       if (result.found) {
         setName(result.name || '');
         if (result.brand) setBrand(result.brand);
-        if (result.category) setCategory(result.category);
+        if (result.category) {
+          setCategory(result.category);
+          setCategoryManuallySet(true);
+          setAutoCategorized(false);
+        } else if (result.name) {
+          setCategory(inferCategory(result.name));
+          setAutoCategorized(true);
+        }
         if (result.image_url) setImageUrl(result.image_url);
         if (result.suggested_quantity) setQuantity(result.suggested_quantity);
         if (result.suggested_unit) setUnit(result.suggested_unit);
@@ -99,6 +118,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setExpiryDate(item.expiry_date || '');
       setLowStockThreshold(item.low_stock_threshold !== null && item.low_stock_threshold !== undefined ? item.low_stock_threshold : '');
       setNotes(item.notes || '');
+      setCategoryManuallySet(Boolean(item.category && item.id > 0));
+      setAutoCategorized(false);
     } else {
       setName('');
       setBarcode('');
@@ -110,6 +131,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setExpiryDate('');
       setLowStockThreshold('');
       setNotes('');
+      setCategoryManuallySet(false);
+      setAutoCategorized(false);
     }
     setError(null);
   }, [item, isOpen]);
@@ -126,7 +149,14 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
       if (result.name) setName(result.name);
       if (result.brand) setBrand(result.brand);
-      if (result.category) setCategory(result.category);
+      if (result.category) {
+        setCategory(result.category);
+        setCategoryManuallySet(true);
+        setAutoCategorized(false);
+      } else if (result.name) {
+        setCategory(inferCategory(result.name));
+        setAutoCategorized(true);
+      }
       if (result.suggested_quantity) setQuantity(result.suggested_quantity);
       if (result.suggested_unit) setUnit(result.suggested_unit);
       if (result.expiry_date) setExpiryDate(result.expiry_date);
@@ -172,11 +202,12 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     setIsSaving(true);
     setError(null);
     try {
+      const finalCategory = category.trim() || inferCategory(name.trim());
       await onSave({
         name: name.trim(),
         barcode: barcode.trim() || null,
         brand: brand.trim() || null,
-        category: category.trim() || null,
+        category: finalCategory || null,
         image_url: imageUrl.trim() || null,
         quantity: parsedQty,
         unit: unit || 'pcs',
@@ -317,7 +348,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 type="text"
                 required
                 value={name}
-                onChange={e => setName(e.target.value)}
+                onChange={e => handleNameChange(e.target.value)}
                 placeholder="e.g. Semi-Skimmed Milk"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
               />
@@ -340,17 +371,58 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           {/* Category & Image URL */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="product-category" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-                Category
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="product-category" className="block text-xs font-semibold uppercase text-slate-500">
+                  Category
+                </label>
+                {autoCategorized && category && (
+                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-medium">
+                    ✨ Auto-detected
+                  </span>
+                )}
+              </div>
               <input
                 id="product-category"
+                list="standard-categories"
                 type="text"
                 value={category}
-                onChange={e => setCategory(e.target.value)}
-                placeholder="e.g. Dairy, Bakery, Canned"
+                onChange={e => {
+                  setCategory(e.target.value);
+                  setCategoryManuallySet(true);
+                  setAutoCategorized(false);
+                }}
+                placeholder="e.g. Dairy & Eggs, Bakery..."
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
               />
+              <datalist id="standard-categories">
+                {STANDARD_CATEGORIES.map(c => (
+                  <option key={c} value={c}>
+                    {CATEGORY_ICONS[c] || '📦'} {c}
+                  </option>
+                ))}
+              </datalist>
+
+              {/* Quick Category Chips */}
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {STANDARD_CATEGORIES.slice(0, 6).map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      setCategory(c);
+                      setCategoryManuallySet(true);
+                      setAutoCategorized(false);
+                    }}
+                    className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                      category === c
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-semibold'
+                        : 'bg-slate-100/70 hover:bg-slate-200 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    <span>{CATEGORY_ICONS[c]} {c}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <label htmlFor="product-image" className="block text-xs font-semibold uppercase text-slate-500 mb-1">
