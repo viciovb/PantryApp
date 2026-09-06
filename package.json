@@ -1,7 +1,7 @@
 {
   "name": "pantry-hub",
   "version": "1.0.0",
-  "description": "UK-tailored Pantry Management Web App with Barcode Scanning and AI Recipe Suggestions",
+  "description": "Smart self-hosted pantry manager with barcode scanning, AI recipes, smart shopping list, Telegram bot, Alexa voice assistant, and food waste tracking",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
