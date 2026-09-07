@@ -9,6 +9,8 @@ import { shoppingListRouter } from './routes/shoppingList.js';
 import { telegramRouter } from './routes/telegram.js';
 import { wasteRouter } from './routes/waste.js';
 import { alexaRouter } from './routes/alexa.js';
+import { authRouter } from './routes/auth.js';
+import { requireAuth } from './middleware/auth.js';
 
 export function createApp(): Express {
   const app = express();
@@ -16,16 +18,21 @@ export function createApp(): Express {
   app.use(cors());
   app.use(express.json({ limit: '10mb' }));
 
-  // API Routes
-  app.use('/api/items', itemsRouter);
-  app.use('/api/shopping-list', shoppingListRouter);
-  app.use('/api/telegram', telegramRouter);
+  // Auth routes (public / self-authenticating)
+  app.use('/api/auth', authRouter);
+
+  // Alexa voice integration (exempt from user auth, authenticated by x-api-key)
   app.use('/api/alexa', alexaRouter);
-  app.use('/api/waste', wasteRouter);
-  app.use('/api/products', productsRouter);
-  app.use('/api/settings', settingsRouter);
-  app.use('/api/backup', backupRouter);
-  app.use('/api/recipes', recipesRouter);
+
+  // Protected API Routes
+  app.use('/api/items', requireAuth, itemsRouter);
+  app.use('/api/shopping-list', requireAuth, shoppingListRouter);
+  app.use('/api/telegram', requireAuth, telegramRouter);
+  app.use('/api/waste', requireAuth, wasteRouter);
+  app.use('/api/products', requireAuth, productsRouter);
+  app.use('/api/settings', requireAuth, settingsRouter);
+  app.use('/api/backup', requireAuth, backupRouter);
+  app.use('/api/recipes', requireAuth, recipesRouter);
 
   // Health check
   app.get('/api/health', (_req, res) => {
