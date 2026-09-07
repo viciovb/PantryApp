@@ -15,13 +15,28 @@ import { requireAuth } from './middleware/auth.js';
 export function createApp(): Express {
   const app = express();
 
+  if (process.env.TRUST_PROXY) {
+    const tp = process.env.TRUST_PROXY.trim().toLowerCase();
+    if (tp === 'true' || tp === '1') {
+      app.set('trust proxy', true);
+    } else {
+      const num = parseInt(tp, 10);
+      app.set('trust proxy', isNaN(num) ? process.env.TRUST_PROXY : num);
+    }
+  }
+
+  const defaultAllowedOrigins = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000', 'http://127.0.0.1:3000']
+    : [];
+
   const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
-    : null;
+    : defaultAllowedOrigins;
 
   app.use(cors({
     origin: (origin, callback) => {
-      if (!origin || !allowedOrigins) return callback(null, true);
+      // Allow requests with no origin (same-origin, curl, server-to-server, mobile app)
+      if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
         return callback(null, true);
       }

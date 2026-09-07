@@ -49,14 +49,23 @@ export function toSafeUser(user: UserRow | { id: number; username: string; displ
 }
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  // If no users exist yet in database, bypass authentication to allow initial onboarding/setup
-  // and preserve backwards-compatibility for existing in-memory tests.
-  if (getUserCount() === 0) {
-    return next();
-  }
-
   const token = extractSessionToken(req);
   if (!token) {
+    if (getUserCount() === 0) {
+      if (process.env.NODE_ENV !== 'test') {
+        res.status(401).json({ error: 'Initial setup required', setupRequired: true });
+        return;
+      }
+      // For unit test suites that run against an in-memory database without setup
+      req.user = {
+        id: 1,
+        username: 'test-admin',
+        displayName: 'Test Admin',
+        role: 'admin',
+        mfaEnabled: false
+      };
+      return next();
+    }
     res.status(401).json({ error: 'Authentication required' });
     return;
   }
@@ -79,10 +88,6 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 }
 
 export function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  if (getUserCount() === 0) {
-    return next();
-  }
-
   if (!req.user) {
     return requireAuth(req, res, () => {
       if (!req.user || req.user.role !== 'admin') {

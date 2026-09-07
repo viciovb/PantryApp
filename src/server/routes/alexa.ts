@@ -1,9 +1,18 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { timingSafeEqual } from 'node:crypto';
 import { getAlexaApiKey, isAlexaEnabled } from '../db/settings.js';
 import { createShoppingItem } from '../db/shoppingList.js';
 import { inferCategory } from '../services/categorizer.js';
 
 export const alexaRouter = Router();
+
+function safeCompareKeys(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 
 // Middleware: Authenticate Alexa API requests
 function authenticateAlexa(req: Request, res: Response, next: NextFunction): void {
@@ -23,7 +32,7 @@ function authenticateAlexa(req: Request, res: Response, next: NextFunction): voi
 
   const expectedKey = getAlexaApiKey();
 
-  if (!providedKey || providedKey !== expectedKey) {
+  if (!safeCompareKeys(providedKey, expectedKey)) {
     res.status(401).json({ error: 'API key non valida o mancante' });
     return;
   }

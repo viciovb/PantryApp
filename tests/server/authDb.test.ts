@@ -88,6 +88,12 @@ describe('Auth DB Layer (Users & Sessions)', () => {
     expect(session.token).toBe('token_abc_123');
     expect(session.user_id).toBe(user.id);
 
+    // Verify token is hashed in DB, never plaintext
+    const db = getDatabase();
+    const rawDbRow = db.prepare('SELECT token FROM sessions WHERE user_id = ?').get(user.id) as { token: string };
+    expect(rawDbRow.token).not.toBe('token_abc_123');
+    expect(rawDbRow.token).toMatch(/^[a-f0-9]{64}$/);
+
     const foundSession = getSession('token_abc_123');
     expect(foundSession).not.toBeNull();
     expect(foundSession?.username).toBe('vicio');

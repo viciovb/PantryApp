@@ -5,17 +5,57 @@ import { requireAdmin, requireAuth, AuthenticatedRequest } from '../middleware/a
 
 export const settingsRouter = Router();
 
+export const ALLOWED_SETTINGS_KEYS = new Set([
+  'default_low_stock_threshold',
+  'gemini_api_key',
+  'telegram_enabled',
+  'telegram_bot_token',
+  'telegram_chat_id',
+  'telegram_alert_days',
+  'telegram_alert_time',
+  'telegram_last_alert_at',
+  'alexa_enabled',
+  'alexa_api_key',
+  'smtp_host',
+  'smtp_port',
+  'smtp_secure',
+  'smtp_user',
+  'smtp_pass',
+  'smtp_from',
+  'theme'
+]);
+
+function maskSecret(val?: string): string {
+  if (!val) return '';
+  if (val.length <= 8) return '••••••••';
+  return val.slice(0, 4) + '••••••••' + val.slice(-4);
+}
+
+function sanitizeSettingsForAdmin(settings: Record<string, string>): Record<string, string> {
+  const sanitized = { ...settings };
+  if (sanitized.smtp_pass) {
+    sanitized.smtp_pass = '••••••••';
+  }
+  if (sanitized.telegram_bot_token) {
+    sanitized.telegram_bot_token = maskSecret(sanitized.telegram_bot_token);
+  }
+  if (sanitized.gemini_api_key) {
+    sanitized.gemini_api_key = maskSecret(sanitized.gemini_api_key);
+  }
+  return sanitized;
+}
+
 // GET /api/settings
 settingsRouter.get('/', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   const all = getAllSettings();
-  if (req.user && req.user.role !== 'admin') {
+  if (!req.user || req.user.role !== 'admin') {
     // Non-admin can only see non-sensitive settings like threshold
     res.json({
       default_low_stock_threshold: all.default_low_stock_threshold || '1'
     });
     return;
   }
-  res.json(all);
+  res.json(sanitizeSettingsForAdmin(all));
 });
 
 // POST /api/settings/regenerate-alexa-key
@@ -32,15 +72,23 @@ settingsRouter.put('/', requireAuth, (req: AuthenticatedRequest, res: Response) 
     return;
   }
 
-  const isAdmin = req.user?.role === 'admin' || !req.user;
+  const isAdmin = req.user?.role === 'admin';
 
   for (const [key, value] of Object.entries(updates)) {
+    if (!ALLOWED_SETTINGS_KEYS.has(key)) {
+      continue; // Disallow arbitrary unknown keys
+    }
     if (typeof key === 'string' && value !== undefined && value !== null) {
       if (!isAdmin && key !== 'default_low_stock_threshold') {
         // Skip administrative settings for non-admins
         continue;
       }
-      setSetting(key, String(value));
+      const strVal = String(value).trim();
+      // Skip updating if masked secret value was submitted back
+      if ((key === 'smtp_pass' || key === 'telegram_bot_token' || key === 'gemini_api_key') && strVal.includes('••••')) {
+        continue;
+      }
+      setSetting(key, strVal);
     }
   }
 
@@ -60,7 +108,7 @@ settingsRouter.put('/', requireAuth, (req: AuthenticatedRequest, res: Response) 
     });
     return;
   }
-  res.json(all);
+  res.json(sanitizeSettingsForAdmin(all));
 });
 
 // POST /api/settings/test-email

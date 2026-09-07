@@ -56,7 +56,7 @@ export function getDatabase(dbPath?: string): DatabaseSync {
     // ignore
   }
 
-  // Auto-migration: ensure email column exists on users table and sync user emails
+  // Auto-migration: ensure email and role columns exist on users table
   try {
     const userTableInfo = db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>;
     const userColNames = userTableInfo.map(c => c.name);
@@ -65,23 +65,9 @@ export function getDatabase(dbPath?: string): DatabaseSync {
     }
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email)");
 
-    // Associate email for vicio if not set
-    db.exec("UPDATE users SET email = 'viciovb@gmail.com' WHERE username = 'vicio' AND (email IS NULL OR email = '')");
-
-    // Rename 'moglie' to 'alessia' if present from initial setup
-    db.exec("UPDATE users SET username = 'alessia', display_name = 'Alessia' WHERE username = 'moglie'");
-
-    // Associate email for alessia if not set
-    db.exec("UPDATE users SET email = 'alecip88@gmail.com' WHERE username = 'alessia' AND (email IS NULL OR email = '')");
-
-    // Auto-migration: ensure role column exists on users table
     if (!userColNames.includes('role')) {
       db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'member'");
     }
-
-    // Set role admin for vicio, member for alessia
-    db.exec("UPDATE users SET role = 'admin' WHERE username = 'vicio'");
-    db.exec("UPDATE users SET role = 'member' WHERE username = 'alessia' AND (role IS NULL OR role = '')");
   } catch {
     // ignore
   }

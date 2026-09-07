@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import {
   getUserCount,
@@ -93,8 +93,27 @@ authRouter.get('/status', (req, res) => {
   });
 });
 
+function setSessionCookie(req: Request, res: Response, token: string): void {
+  const isSecure = req.secure || req.protocol === 'https' || req.get('x-forwarded-proto') === 'https';
+  res.cookie('session_token', token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+    secure: isSecure
+  });
+}
+
+function clearSessionCookie(res: Response): void {
+  res.clearCookie('session_token', {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/'
+  });
+}
+
 // First-time onboarding setup
-authRouter.post('/setup-initial', async (req, res) => {
+authRouter.post('/setup-initial', authRateLimiter, async (req, res) => {
   try {
     if (getUserCount() > 0) {
       res.status(400).json({ error: 'Setup already completed' });
@@ -105,6 +124,18 @@ authRouter.post('/setup-initial', async (req, res) => {
     if (!primaryUser || !primaryUser.username || !primaryUser.password) {
       res.status(400).json({ error: 'Primary user credentials required' });
       return;
+    }
+
+    if (typeof primaryUser.password !== 'string' || primaryUser.password.length < 8) {
+      res.status(400).json({ error: 'Primary user password must be at least 8 characters long' });
+      return;
+    }
+
+    if (secondaryUser && secondaryUser.username) {
+      if (typeof secondaryUser.password !== 'string' || secondaryUser.password.length < 8) {
+        res.status(400).json({ error: 'Secondary user password must be at least 8 characters long' });
+        return;
+      }
     }
 
     const primarySalt = generateSalt();
@@ -133,6 +164,7 @@ authRouter.post('/setup-initial', async (req, res) => {
 
     const token = generateSessionToken();
     createSession(createdPrimary.id, token, 30);
+    setSessionCookie(req, res, token);
 
     res.status(201).json({
       success: true,
@@ -187,6 +219,7 @@ authRouter.post('/login', authRateLimiter, async (req, res) => {
 
     const token = generateSessionToken();
     createSession(user.id, token, 30);
+    setSessionCookie(req, res, token);
 
     res.json({
       mfaRequired: false,
@@ -230,6 +263,7 @@ authRouter.post('/verify-mfa', authRateLimiter, (req, res) => {
     mfaChallenges.delete(challengeToken);
     const token = generateSessionToken();
     createSession(user.id, token, 30);
+    setSessionCookie(req, res, token);
 
     res.json({
       success: true,
@@ -247,6 +281,7 @@ authRouter.post('/logout', (req, res) => {
   if (token) {
     deleteSession(token);
   }
+  clearSessionCookie(res);
   res.json({ success: true });
 });
 
@@ -456,6 +491,11 @@ authRouter.post('/users', requireAdmin, async (req, res) => {
     const { username, displayName, email, password, role } = req.body || {};
     if (!username || !password) {
       res.status(400).json({ error: 'Username and password required' });
+      return;
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
+      res.status(400).json({ error: 'Password must be at least 8 characters long' });
       return;
     }
 

@@ -1,4 +1,9 @@
+import { createHash } from 'node:crypto';
 import { getDatabase } from './index.js';
+
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token.trim()).digest('hex');
+}
 
 export interface UserRow {
   id: number;
@@ -123,11 +128,12 @@ export function createSession(userId: number, token: string, daysValid: number =
   const now = new Date();
   const expiresAt = new Date(now.getTime() + daysValid * 24 * 60 * 60 * 1000).toISOString();
   const createdAt = now.toISOString();
+  const hashedToken = hashToken(token);
 
   db.prepare(`
     INSERT INTO sessions (token, user_id, expires_at, created_at)
     VALUES (?, ?, ?, ?)
-  `).run(token, userId, expiresAt, createdAt);
+  `).run(hashedToken, userId, expiresAt, createdAt);
 
   return {
     token,
@@ -140,6 +146,7 @@ export function createSession(userId: number, token: string, daysValid: number =
 export function getSession(token: string): SessionWithUser | null {
   const db = getDatabase();
   const now = new Date().toISOString();
+  const hashedToken = hashToken(token);
 
   const row = db.prepare(`
     SELECT s.token, s.user_id, s.expires_at, s.created_at,
@@ -147,14 +154,19 @@ export function getSession(token: string): SessionWithUser | null {
     FROM sessions s
     JOIN users u ON s.user_id = u.id
     WHERE s.token = ? AND s.expires_at > ?
-  `).get(token, now) as SessionWithUser | undefined;
+  `).get(hashedToken, now) as SessionWithUser | undefined;
 
-  return row || null;
+  if (!row) return null;
+
+  return {
+    ...row,
+    token
+  };
 }
 
 export function deleteSession(token: string): void {
   const db = getDatabase();
-  db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(hashToken(token));
 }
 
 export function deleteExpiredSessions(): void {
@@ -174,11 +186,12 @@ export interface ResetTokenRow {
 export function createResetToken(userId: number, token: string, expiresAt: string): ResetTokenRow {
   const db = getDatabase();
   const now = new Date().toISOString();
+  const hashedToken = hashToken(token);
   db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(userId);
   db.prepare(`
     INSERT INTO password_reset_tokens (token, user_id, expires_at, used, created_at)
     VALUES (?, ?, ?, 0, ?)
-  `).run(token, userId, expiresAt, now);
+  `).run(hashedToken, userId, expiresAt, now);
 
   return {
     token,
@@ -191,13 +204,18 @@ export function createResetToken(userId: number, token: string, expiresAt: strin
 
 export function getResetToken(token: string): ResetTokenRow | null {
   const db = getDatabase();
-  const row = db.prepare('SELECT * FROM password_reset_tokens WHERE token = ?').get(token) as ResetTokenRow | undefined;
-  return row || null;
+  const hashedToken = hashToken(token);
+  const row = db.prepare('SELECT * FROM password_reset_tokens WHERE token = ?').get(hashedToken) as ResetTokenRow | undefined;
+  if (!row) return null;
+  return {
+    ...row,
+    token
+  };
 }
 
 export function markResetTokenUsed(token: string): void {
   const db = getDatabase();
-  db.prepare('UPDATE password_reset_tokens SET used = 1 WHERE token = ?').run(token);
+  db.prepare('UPDATE password_reset_tokens SET used = 1 WHERE token = ?').run(hashToken(token));
 }
 
 export function deleteUserSessions(userId: number): void {

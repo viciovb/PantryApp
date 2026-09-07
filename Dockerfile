@@ -32,8 +32,10 @@ RUN npm ci --omit=dev
 # Copy compiled backend and frontend
 COPY --from=builder /app/dist ./dist
 
-# Create persistent data volume directory
-RUN mkdir -p /app/data
+# Create persistent data volume directory and ensure node user has ownership
+RUN mkdir -p /app/data && chown -R node:node /app
+
+USER node
 
 EXPOSE 3000
 

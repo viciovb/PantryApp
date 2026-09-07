@@ -28,11 +28,7 @@ export function createRateLimiter(options: RateLimitOptions) {
     message = 'Too many requests, please try again later.',
     enforceInTest = false,
     keyGenerator = (req: Request) => {
-      const forwarded = req.headers['x-forwarded-for'];
-      if (typeof forwarded === 'string') {
-        return forwarded.split(',')[0].trim();
-      }
-      return req.ip || req.socket.remoteAddress || 'unknown';
+      return req.ip || req.socket?.remoteAddress || 'unknown';
     }
   } = options;
 
