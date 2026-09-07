@@ -65,10 +65,10 @@ export const WasteLogModal: React.FC<WasteLogModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4">
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-700 overflow-hidden transform transition-all my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-4rem)] flex flex-col">
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center p-0 sm:p-4">
+      <div className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border sm:border-slate-200/80 dark:sm:border-slate-700 overflow-hidden transform transition-all my-0 sm:my-auto h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[calc(100dvh-4rem)] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-700 shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-700 shrink-0 sticky top-0 z-10 bg-white dark:bg-slate-800">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400">
               <Utensils className="w-5 h-5" />

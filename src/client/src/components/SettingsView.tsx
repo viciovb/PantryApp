@@ -21,7 +21,8 @@ import {
   User as UserIcon,
   Users,
   UserPlus,
-  KeyRound
+  KeyRound,
+  LogOut
 } from 'lucide-react';
 import { AppSettings, User, MfaSetupResponse } from '../types.js';
 import {
@@ -600,11 +601,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                 <UserIcon className="w-3.5 h-3.5 text-emerald-600" />
                 {user.displayName} (@{user.username})
               </span>
+              <button
+                type="button"
+                onClick={() => authContext?.logout?.()}
+                className="px-3 py-1 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition-colors flex items-center gap-1.5"
+                title="Sign out of Pantry Hub"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign out</span>
+              </button>
             </div>
           </div>
 

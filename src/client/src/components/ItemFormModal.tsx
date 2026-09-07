@@ -275,10 +275,10 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto overscroll-contain">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 dark:border-slate-700 overflow-hidden my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto overscroll-contain">
+      <div className="bg-white dark:bg-slate-800 rounded-none sm:rounded-3xl max-w-lg w-full shadow-2xl border-0 sm:border sm:border-slate-100 dark:sm:border-slate-700 overflow-hidden my-0 sm:my-auto h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[calc(100dvh-3rem)] flex flex-col">
         {/* Header */}
-        <div className="px-5 py-3 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur shrink-0">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur shrink-0 sticky top-0 z-10">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
             {item && item.id > 0 ? 'Edit Pantry Item' : 'Add New Item'}
           </h2>

@@ -146,21 +146,23 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-xs sm:text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
+              aria-label="Add / Scan Item"
+              title="Add / Scan Item"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-xs sm:text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Add / Scan Item</span>
+              <span className="hidden sm:inline">Add Item</span>
             </button>
 
             {user && (
-              <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-slate-200 dark:border-slate-800 shrink-0">
                 <div className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 flex items-center justify-center font-bold text-xs uppercase">
                     {user.displayName.charAt(0) || user.username.charAt(0)}
                   </span>
                   <span className="max-w-[100px] truncate" title={user.displayName}>{user.displayName}</span>
                   {user.mfaEnabled && (
-                    <span title="MFA Attivo" className="text-emerald-600 dark:text-emerald-400">
+                    <span title="MFA Active" className="text-emerald-600 dark:text-emerald-400">
                       <ShieldCheck className="w-3.5 h-3.5" />
                     </span>
                   )}
@@ -169,9 +171,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => logout()}
-                  aria-label="Esci"
-                  title="Esci dall'account"
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>

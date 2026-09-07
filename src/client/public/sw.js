@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pantry-hub-v2';
+const CACHE_NAME = 'pantry-hub-v4';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -35,10 +35,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML page navigation to ensure latest asset hashes are loaded
+  // Network-first for HTML page navigation with fresh network request to prevent stale assets
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
