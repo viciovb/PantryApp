@@ -73,6 +73,18 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [lookupFeedback, setLookupFeedback] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
+  const formBodyRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && formBodyRef.current) {
+      if (typeof formBodyRef.current.scrollTo === 'function') {
+        formBodyRef.current.scrollTo({ top: 0 });
+      } else {
+        formBodyRef.current.scrollTop = 0;
+      }
+    }
+  }, [isOpen]);
+
   const handleNameChange = (newName: string) => {
     setName(newName);
     if (!categoryManuallySet && newName.trim().length > 1) {
@@ -263,11 +275,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 dark:border-slate-700 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto overscroll-contain">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 dark:border-slate-700 overflow-hidden my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/80">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+        <div className="px-5 py-3 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur shrink-0">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
             {item && item.id > 0 ? 'Edit Pantry Item' : 'Add New Item'}
           </h2>
           <button
@@ -278,54 +290,56 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+        {/* Form Container */}
+        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          {/* Scrollable Form Body */}
+          <div ref={formBodyRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 overscroll-contain">
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          {/* Smart Auto-fill Options: AI Photo & Barcode */}
-          <div className="p-3.5 bg-slate-50/90 dark:bg-slate-900/60 rounded-xl border border-slate-200/80 dark:border-slate-700 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                Instant Auto-Fill Options
-              </span>
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-800">
-                AI & Barcodes
-              </span>
-            </div>
+            {/* Smart Auto-fill Options: AI Photo & Barcode */}
+            <div className="p-3.5 bg-slate-50/90 dark:bg-slate-900/60 rounded-xl border border-slate-200/80 dark:border-slate-700 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                  Instant Auto-Fill Options
+                </span>
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-800">
+                  AI & Barcodes
+                </span>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {/* Camera snap button */}
-              <button
-                type="button"
-                onClick={() => setIsCameraOpen(true)}
-                disabled={isAnalyzingPhoto}
-                className="w-full px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50"
-              >
-                {isAnalyzingPhoto ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-white" />
-                ) : (
-                  <Camera className="w-4 h-4 text-white" />
-                )}
-                <span>{isAnalyzingPhoto ? 'AI Analyzing Photo...' : '📷 Open Camera & Snap (AI)'}</span>
-              </button>
-
-              {/* Barcode scanner button */}
-              {onOpenScanner && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* Camera snap button */}
                 <button
                   type="button"
-                  onClick={onOpenScanner}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+                  onClick={() => setIsCameraOpen(true)}
+                  disabled={isAnalyzingPhoto}
+                  className="w-full px-3.5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] text-white rounded-xl text-xs sm:text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50"
                 >
-                  <Scan className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Scan Barcode Camera</span>
+                  {isAnalyzingPhoto ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-white shrink-0" />
+                  ) : (
+                    <Camera className="w-4 h-4 text-white shrink-0" />
+                  )}
+                  <span>{isAnalyzingPhoto ? 'AI Analyzing Photo...' : '📷 Open Camera & Snap (AI)'}</span>
                 </button>
-              )}
-            </div>
+
+                {/* Barcode scanner button */}
+                {onOpenScanner && (
+                  <button
+                    type="button"
+                    onClick={onOpenScanner}
+                    className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-xl text-xs sm:text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                  >
+                    <Scan className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Scan Barcode Camera</span>
+                  </button>
+                )}
+              </div>
 
             {/* Manual Barcode input row */}
             <div>
@@ -633,19 +647,21 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             />
           </div>
 
-          {/* Actions */}
-          <div className="pt-2 flex items-center justify-end gap-2">
+          </div>
+
+          {/* Actions - Sticky Footer */}
+          <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-slate-100 dark:border-slate-700 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur shrink-0 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 rounded-lg shadow-sm transition-colors flex items-center gap-2"
+              className="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 rounded-xl shadow-sm transition-all flex items-center gap-2"
             >
               {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{isSaving ? 'Saving...' : 'Save to Pantry'}</span>

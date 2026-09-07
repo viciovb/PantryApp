@@ -171,10 +171,10 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full shadow-2xl border border-slate-800/20 dark:border-slate-700 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto overscroll-contain">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full shadow-2xl border border-slate-800/20 dark:border-slate-700 overflow-hidden my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-4rem)] flex flex-col">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/90">
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/90 shrink-0">
           <div className="flex items-center gap-2">
             <Camera className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">Scan Product Barcode</h3>
@@ -190,8 +190,10 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           </button>
         </div>
 
-        {/* Video Scanner Viewport */}
-        <div className="relative bg-black h-64 sm:h-72 flex items-center justify-center overflow-hidden">
+        {/* Scrollable Modal Body */}
+        <div className="flex-1 overflow-y-auto overscroll-contain flex flex-col">
+          {/* Video Scanner Viewport */}
+          <div className="relative bg-black h-60 sm:h-72 flex items-center justify-center overflow-hidden shrink-0">
           <video
             ref={videoRef}
             className="w-full h-full object-cover"
@@ -279,6 +281,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+        </div>
         </div>
       </div>
     </div>

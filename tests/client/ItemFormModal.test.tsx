@@ -155,4 +155,25 @@ describe('ItemFormModal Component', () => {
     });
     expect(categoryInput.value).toBe('Bakery');
   });
+
+  it('renders Scan Barcode Camera button and triggers onOpenScanner callback', async () => {
+    const handleOpenScanner = vi.fn();
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+        onOpenScanner={handleOpenScanner}
+      />
+    );
+
+    const scanBtn = screen.getByRole('button', { name: /Scan Barcode Camera/i });
+    expect(scanBtn).toBeDefined();
+
+    await act(async () => {
+      fireEvent.click(scanBtn);
+    });
+
+    expect(handleOpenScanner).toHaveBeenCalledTimes(1);
+  });
 });
