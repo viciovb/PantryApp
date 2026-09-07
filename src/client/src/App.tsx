@@ -42,6 +42,7 @@ import {
 import { getInitialTheme, applyTheme, Theme } from './utils/theme.js';
 import { AuthProvider, useAuth } from './context/AuthContext.js';
 import { AuthView } from './components/AuthView.js';
+import { ErrorBoundary } from './components/ErrorBoundary.js';
 
 function MainApp() {
   const { loading: authLoading, setupNeeded, isAuthenticated } = useAuth();
@@ -493,8 +494,10 @@ function MainApp() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MainApp />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <MainApp />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
