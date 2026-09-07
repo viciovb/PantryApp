@@ -21,3 +21,4 @@
 | Task 19: Waste Tracker Edit/Delete & Full English UI | Done | Edit & delete waste logs with instant stats sync, and full English web app UI |
 | Task 20: iOS & PWA App Icon Redesign | Done | Modern Emerald Pantry SVG and solid PNG assets for iOS Home Screen & PWA |
 | Task 21: User Authentication & MFA (2FA) | Done | 2-user auth, TOTP 2FA with QR setup, persistent sessions, route protection & Alexa exemption |
+| Task 22: Debug Blank Page Outside Tailscale | Done | Diagnosed 502/down server on pantryapp machine + updated SW to network-first & added ErrorBoundary |
