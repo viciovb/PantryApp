@@ -160,3 +160,31 @@ export interface AppSettings {
   alexa_enabled?: string;
   [key: string]: string | undefined;
 }
+
+export interface User {
+  id: number;
+  username: string;
+  displayName: string;
+  mfaEnabled: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthStatusResponse {
+  setupNeeded: boolean;
+  user: User | null;
+}
+
+export interface LoginResponse {
+  mfaRequired: boolean;
+  challengeToken?: string;
+  token?: string;
+  user?: User;
+}
+
+export interface MfaSetupResponse {
+  secret: string;
+  qrCodeDataUrl: string;
+  otpauthUrl: string;
+}
+

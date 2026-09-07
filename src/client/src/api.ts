@@ -2,16 +2,179 @@ import {
   PantryItem,
   CreateItemInput,
   ProductLookupResult,
+  RecognizedProductResult,
   SuggestedRecipeResult,
   AppSettings,
   ShoppingItem,
   CreateShoppingItemInput,
   WasteLog,
   CreateWasteLogInput,
-  WasteStats
+  WasteStats,
+  User,
+  AuthStatusResponse,
+  LoginResponse,
+  MfaSetupResponse
 } from './types.js';
 
 const API_BASE = '/api';
+const TOKEN_KEY = 'pantry_session_token';
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  const token = getStoredToken();
+  const headers = new Headers(init?.headers || {});
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(url, {
+    ...init,
+    headers
+  });
+
+  if (res.status === 401 && !url.includes('/api/auth/login') && !url.includes('/api/auth/verify-mfa')) {
+    setStoredToken(null);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pantry:unauthorized'));
+    }
+  }
+
+  return res;
+}
+
+// --- Auth API ---
+
+export async function getAuthStatus(): Promise<AuthStatusResponse> {
+  const res = await apiFetch(`${API_BASE}/auth/status`);
+  if (!res.ok) throw new Error('Errore durante il recupero dello stato di autenticazione');
+  return res.json();
+}
+
+export async function setupInitial(
+  primaryUser: { username: string; displayName?: string; password: string },
+  secondaryUser?: { username: string; displayName?: string; password: string }
+): Promise<{ success: boolean; token: string; user: User }> {
+  const res = await apiFetch(`${API_BASE}/auth/setup-initial`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ primaryUser, secondaryUser })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Errore configurazione iniziale');
+  if (data.token) {
+    setStoredToken(data.token);
+  }
+  return data;
+}
+
+export async function login(username: string, password: string): Promise<LoginResponse> {
+  const res = await apiFetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Credenziali non valide');
+  if (data.token) {
+    setStoredToken(data.token);
+  }
+  return data;
+}
+
+export async function verifyMfa(
+  challengeToken: string,
+  code: string
+): Promise<{ success: boolean; token: string; user: User }> {
+  const res = await apiFetch(`${API_BASE}/auth/verify-mfa`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ challengeToken, code })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Codice TOTP non valido');
+  if (data.token) {
+    setStoredToken(data.token);
+  }
+  return data;
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiFetch(`${API_BASE}/auth/logout`, { method: 'POST' });
+  } finally {
+    setStoredToken(null);
+  }
+}
+
+export async function getMfaSetup(): Promise<MfaSetupResponse> {
+  const res = await apiFetch(`${API_BASE}/auth/mfa/setup`);
+  if (!res.ok) throw new Error('Errore durante la configurazione MFA');
+  return res.json();
+}
+
+export async function enableMfa(secret: string, code: string): Promise<{ success: boolean }> {
+  const res = await apiFetch(`${API_BASE}/auth/mfa/enable`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret, code })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Codice di verifica MFA non corretto');
+  return data;
+}
+
+export async function disableMfa(password: string): Promise<{ success: boolean }> {
+  const res = await apiFetch(`${API_BASE}/auth/mfa/disable`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Password errata');
+  return data;
+}
+
+export async function getUsers(): Promise<User[]> {
+  const res = await apiFetch(`${API_BASE}/auth/users`);
+  if (!res.ok) throw new Error('Errore nel recupero utenti');
+  return res.json();
+}
+
+export async function addUser(userData: {
+  username: string;
+  displayName?: string;
+  password: string;
+}): Promise<{ success: boolean; user: User }> {
+  const res = await apiFetch(`${API_BASE}/auth/users`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(userData)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Errore creazione utente');
+  return data;
+}
+
+// --- Pantry Items API ---
 
 export async function fetchItems(filter?: 'expiring' | 'low_stock', search?: string): Promise<PantryItem[]> {
   const params = new URLSearchParams();
@@ -19,13 +182,13 @@ export async function fetchItems(filter?: 'expiring' | 'low_stock', search?: str
   if (search) params.append('search', search);
 
   const url = `${API_BASE}/items${params.toString() ? `?${params.toString()}` : ''}`;
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) throw new Error('Failed to fetch items');
   return res.json();
 }
 
 export async function createItem(item: Partial<CreateItemInput> & { name: string }): Promise<PantryItem> {
-  const res = await fetch(`${API_BASE}/items`, {
+  const res = await apiFetch(`${API_BASE}/items`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(item)
@@ -35,7 +198,7 @@ export async function createItem(item: Partial<CreateItemInput> & { name: string
 }
 
 export async function updateItem(id: number, item: Partial<CreateItemInput>): Promise<PantryItem> {
-  const res = await fetch(`${API_BASE}/items/${id}`, {
+  const res = await apiFetch(`${API_BASE}/items/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(item)
@@ -45,14 +208,14 @@ export async function updateItem(id: number, item: Partial<CreateItemInput>): Pr
 }
 
 export async function deleteItem(id: number): Promise<void> {
-  const res = await fetch(`${API_BASE}/items/${id}`, {
+  const res = await apiFetch(`${API_BASE}/items/${id}`, {
     method: 'DELETE'
   });
   if (!res.ok) throw new Error('Failed to delete item');
 }
 
 export async function lookupBarcode(barcode: string): Promise<ProductLookupResult> {
-  const res = await fetch(`${API_BASE}/products/lookup/${encodeURIComponent(barcode)}`);
+  const res = await apiFetch(`${API_BASE}/products/lookup/${encodeURIComponent(barcode)}`);
   if (!res.ok) throw new Error('Failed to lookup barcode');
   return res.json();
 }
@@ -61,7 +224,7 @@ export async function identifyProductFromImage(
   imageBase64: string,
   mimeType = 'image/jpeg'
 ): Promise<RecognizedProductResult> {
-  const res = await fetch(`${API_BASE}/products/identify-image`, {
+  const res = await apiFetch(`${API_BASE}/products/identify-image`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ image: imageBase64, mimeType })
@@ -75,7 +238,7 @@ export async function identifyProductFromImage(
 }
 
 export async function fetchRecipeSuggestions(ingredientIds?: number[]): Promise<SuggestedRecipeResult> {
-  const res = await fetch(`${API_BASE}/recipes/suggest`, {
+  const res = await apiFetch(`${API_BASE}/recipes/suggest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ingredient_ids: ingredientIds })
@@ -85,13 +248,13 @@ export async function fetchRecipeSuggestions(ingredientIds?: number[]): Promise<
 }
 
 export async function fetchSettings(): Promise<AppSettings> {
-  const res = await fetch(`${API_BASE}/settings`);
+  const res = await apiFetch(`${API_BASE}/settings`);
   if (!res.ok) throw new Error('Failed to fetch settings');
   return res.json();
 }
 
 export async function updateSettings(settings: AppSettings): Promise<AppSettings> {
-  const res = await fetch(`${API_BASE}/settings`, {
+  const res = await apiFetch(`${API_BASE}/settings`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(settings)
@@ -101,7 +264,7 @@ export async function updateSettings(settings: AppSettings): Promise<AppSettings
 }
 
 export async function regenerateAlexaKey(): Promise<{ alexa_api_key: string }> {
-  const res = await fetch(`${API_BASE}/settings/regenerate-alexa-key`, {
+  const res = await apiFetch(`${API_BASE}/settings/regenerate-alexa-key`, {
     method: 'POST'
   });
   if (!res.ok) throw new Error('Failed to regenerate Alexa API key');
@@ -109,13 +272,13 @@ export async function regenerateAlexaKey(): Promise<{ alexa_api_key: string }> {
 }
 
 export async function exportBackup(): Promise<any> {
-  const res = await fetch(`${API_BASE}/backup/export`);
+  const res = await apiFetch(`${API_BASE}/backup/export`);
   if (!res.ok) throw new Error('Failed to export backup');
   return res.json();
 }
 
 export async function importBackup(backup: any, mode: 'replace' | 'merge'): Promise<any> {
-  const res = await fetch(`${API_BASE}/backup/import`, {
+  const res = await apiFetch(`${API_BASE}/backup/import`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ backup, mode })
@@ -126,13 +289,13 @@ export async function importBackup(backup: any, mode: 'replace' | 'merge'): Prom
 
 // Shopping List API
 export async function fetchShoppingList(): Promise<ShoppingItem[]> {
-  const res = await fetch(`${API_BASE}/shopping-list`);
+  const res = await apiFetch(`${API_BASE}/shopping-list`);
   if (!res.ok) throw new Error('Failed to fetch shopping list');
   return res.json();
 }
 
 export async function createShoppingItem(item: CreateShoppingItemInput): Promise<ShoppingItem> {
-  const res = await fetch(`${API_BASE}/shopping-list`, {
+  const res = await apiFetch(`${API_BASE}/shopping-list`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(item)
@@ -142,7 +305,7 @@ export async function createShoppingItem(item: CreateShoppingItemInput): Promise
 }
 
 export async function updateShoppingItem(id: number, item: Partial<CreateShoppingItemInput>): Promise<ShoppingItem> {
-  const res = await fetch(`${API_BASE}/shopping-list/${id}`, {
+  const res = await apiFetch(`${API_BASE}/shopping-list/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(item)
@@ -152,14 +315,14 @@ export async function updateShoppingItem(id: number, item: Partial<CreateShoppin
 }
 
 export async function deleteShoppingItem(id: number): Promise<void> {
-  const res = await fetch(`${API_BASE}/shopping-list/${id}`, {
+  const res = await apiFetch(`${API_BASE}/shopping-list/${id}`, {
     method: 'DELETE'
   });
   if (!res.ok) throw new Error('Failed to delete shopping item');
 }
 
 export async function clearCompletedShoppingItems(): Promise<{ success: boolean; deletedCount: number }> {
-  const res = await fetch(`${API_BASE}/shopping-list/completed`, {
+  const res = await apiFetch(`${API_BASE}/shopping-list/completed`, {
     method: 'DELETE'
   });
   if (!res.ok) throw new Error('Failed to clear completed items');
@@ -167,7 +330,7 @@ export async function clearCompletedShoppingItems(): Promise<{ success: boolean;
 }
 
 export async function autoGenerateShoppingList(): Promise<{ addedCount: number; itemsAdded: ShoppingItem[] }> {
-  const res = await fetch(`${API_BASE}/shopping-list/auto-generate`, {
+  const res = await apiFetch(`${API_BASE}/shopping-list/auto-generate`, {
     method: 'POST'
   });
   if (!res.ok) throw new Error('Failed to auto-generate shopping list');
@@ -175,7 +338,7 @@ export async function autoGenerateShoppingList(): Promise<{ addedCount: number; 
 }
 
 export async function restockShoppingItemToPantry(id: number): Promise<{ success: boolean; pantryItem: PantryItem; shoppingItem: ShoppingItem }> {
-  const res = await fetch(`${API_BASE}/shopping-list/${id}/restock`, {
+  const res = await apiFetch(`${API_BASE}/shopping-list/${id}/restock`, {
     method: 'POST'
   });
   if (!res.ok) throw new Error('Failed to restock item to pantry');
@@ -190,13 +353,13 @@ export async function getTelegramStatus(): Promise<{
   lastAlertAt: string | null;
   pollingActive: boolean;
 }> {
-  const res = await fetch(`${API_BASE}/telegram/status`);
+  const res = await apiFetch(`${API_BASE}/telegram/status`);
   if (!res.ok) throw new Error('Failed to fetch Telegram status');
   return res.json();
 }
 
 export async function testTelegram(token?: string, chatId?: string): Promise<{ success: boolean; message: string }> {
-  const res = await fetch(`${API_BASE}/telegram/test`, {
+  const res = await apiFetch(`${API_BASE}/telegram/test`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, chatId })
@@ -213,7 +376,7 @@ export async function triggerTelegramAlerts(
   chatId?: string,
   daysAhead?: number
 ): Promise<{ sent: boolean; message: string; count: number }> {
-  const res = await fetch(`${API_BASE}/telegram/send-alerts`, {
+  const res = await apiFetch(`${API_BASE}/telegram/send-alerts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, chatId, daysAhead })
@@ -226,7 +389,7 @@ export async function triggerTelegramAlerts(
 }
 
 export async function logWaste(input: CreateWasteLogInput): Promise<WasteLog> {
-  const res = await fetch(`${API_BASE}/waste`, {
+  const res = await apiFetch(`${API_BASE}/waste`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input)
@@ -244,19 +407,19 @@ export async function getWasteLogs(options?: { limit?: number; action?: 'consume
   if (options?.action) params.append('action', options.action);
 
   const url = `${API_BASE}/waste${params.toString() ? `?${params.toString()}` : ''}`;
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) throw new Error('Failed to fetch waste logs');
   return res.json();
 }
 
 export async function getWasteStats(): Promise<WasteStats> {
-  const res = await fetch(`${API_BASE}/waste/stats`);
+  const res = await apiFetch(`${API_BASE}/waste/stats`);
   if (!res.ok) throw new Error('Failed to fetch waste statistics');
   return res.json();
 }
 
 export async function updateWasteLog(id: number, input: Partial<CreateWasteLogInput>): Promise<WasteLog> {
-  const res = await fetch(`${API_BASE}/waste/${id}`, {
+  const res = await apiFetch(`${API_BASE}/waste/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input)
@@ -269,7 +432,7 @@ export async function updateWasteLog(id: number, input: Partial<CreateWasteLogIn
 }
 
 export async function deleteWasteLog(id: number): Promise<{ success: boolean; id: number }> {
-  const res = await fetch(`${API_BASE}/waste/${id}`, {
+  const res = await apiFetch(`${API_BASE}/waste/${id}`, {
     method: 'DELETE'
   });
   if (!res.ok) {
@@ -278,4 +441,3 @@ export async function deleteWasteLog(id: number): Promise<{ success: boolean; id
   }
   return res.json();
 }
-
