@@ -39,3 +39,20 @@ settingsRouter.put('/', (req: Request, res: Response) => {
 
   res.json(getAllSettings());
 });
+
+// POST /api/settings/test-email
+settingsRouter.post('/test-email', async (req: Request, res: Response) => {
+  const { to } = req.body;
+  if (!to || typeof to !== 'string') {
+    res.status(400).json({ error: 'Recipient email address is required' });
+    return;
+  }
+
+  try {
+    const { sendTestEmail } = await import('../services/emailService.js');
+    const result = await sendTestEmail(to.trim());
+    res.json({ success: true, messageId: result.messageId });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Failed to send test email' });
+  }
+});
