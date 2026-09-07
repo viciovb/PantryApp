@@ -1,12 +1,22 @@
 # 🥫 Pantry Hub
 
-A modern, smart, self-hosted web application for household pantry management, inventory tracking, grocery planning, and food waste reduction. Tailored for the **UK market** with full international English support, barcode scanning, AI-powered recipe generation, two-way Telegram bot integration, and Amazon Alexa voice support.
+A modern, smart, self-hosted web application for household pantry management, inventory tracking, grocery planning, and food waste reduction. Tailored for the **UK market** with full international English support, multi-user accounts with role boundaries (**Admin** vs. **Member**), Two-Factor Authentication (**TOTP 2FA**), email password recovery, barcode scanning, AI-powered recipe generation, two-way Telegram bot integration, and Amazon Alexa voice support.
 
 Built with **Node.js**, **TypeScript**, **Express**, embedded zero-config **SQLite** (`node:sqlite`), and **React 18** (**Vite** + **Tailwind CSS**).
 
 ---
 
 ## ✨ Key Features
+
+### 🔐 Multi-User Authentication & Two-Factor Security (TOTP / 2FA)
+- **Secure Password Authentication:** Passwords hashed with PBKDF2 and cryptographically unique per-user salts.
+- **Two-Factor Authentication (TOTP):** Seamless 2FA setup with QR code generation (or secret key entry), fully compatible with Google Authenticator, Apple Passwords, 1Password, Bitwarden, etc.
+- **Persistent Sessions:** Secure session cookies and tokens with instant sign-out capability from both the top navigation bar and settings view.
+- **Email Password Recovery:** Forgot password flow issuing 30-minute time-limited magic reset links via SMTP, with automatic MFA challenge enforcement when 2FA is active.
+
+### 👥 Role-Based Access Control (Admin vs. Member)
+- **Administrator Role (`admin`):** Full control over system settings. Can manage and delete registered family accounts, configure AI keys (Google Gemini), set up external integrations (Telegram Bot, Alexa Voice Skill), configure SMTP email delivery, and perform full database backup and restore operations.
+- **Family Member Role (`member`):** Full, unrestricted day-to-day access to all pantry features (Inventory, Storage Zones, Shopping List, Restock, Recipe Suggestions, Waste Tracking). The Settings view is strictly limited to low-stock threshold configuration, personal profile details, personal MFA setup, and signing out—keeping all sensitive API credentials and administrative tooling hidden and protected at both API and UI levels.
 
 ### 📱 Camera Barcode Scanning & Open Food Facts UK
 - **Live Camera Scanning:** Instant barcode scanning directly in the browser via `@zxing/library` (supports EAN-13, UPC, Code-128).
@@ -53,9 +63,10 @@ Built with **Node.js**, **TypeScript**, **Express**, embedded zero-config **SQLi
 - **Seamless Theme Switching:** Toggle between Light and Dark themes anytime from the navigation header.
 - **Persistent Preference:** Automatically saves your preference in `localStorage` and respects system-level dark mode defaults.
 
-### 📲 Mobile PWA & Offline App Shell
-- **Installable Web App:** Add to your home screen on iOS and Android with custom app icon, theme color, and standalone display mode.
-- **Offline Shell:** Caches static assets via Service Worker for snappy, reliable mobile loading.
+### 📲 Mobile PWA & Responsive Shell
+- **Installable Web App:** Add to your home screen on iOS and Android with custom Emerald Pantry icon, theme color, and standalone display mode.
+- **Mobile-Optimized UX:** Scrollable modal dialogs with sticky action bars, compact mobile Add button, and responsive navigation.
+- **Offline Shell & Cache Busting:** Caches static assets via Service Worker for snappy, reliable mobile loading with automatic version invalidation upon updates.
 
 ### 💾 Backup & Restore
 - **One-Click JSON Export:** Download a complete JSON snapshot of your pantry, shopping list, settings, and waste history (`pantry-backup-YYYY-MM-DD.json`).
@@ -88,23 +99,33 @@ npm run dev
 
 ---
 
-## 🛠️ Production Build & Run
+## 🛠️ Production Deployment & Process Management
+
+### Option A: Running with PM2 (Recommended for Linux VMs & Home Servers)
+
+If you are running Pantry Hub directly on your server or virtual machine:
 
 ```bash
-# Compile server TypeScript and client Vite assets
+# 1. Install PM2 globally (if not already installed)
+npm install -g pm2
+
+# 2. Compile server TypeScript and client Vite assets
 npm run build
 
-# Start production server
-npm start
+# 3. Start the application with PM2
+pm2 start dist/server/index.js --name "pantry-hub"
+
+# 4. Save the PM2 process list and configure startup on boot
+pm2 save
+pm2 startup
+
+# Updating an existing instance:
+git pull origin main
+npm run build
+pm2 restart all
 ```
 
-Access the application at `http://localhost:3000`.
-
----
-
-## 🐳 Home Lab & Tailscale Deployment (Docker)
-
-Deploy on your home lab server or virtual machine accessible securely from anywhere via **Tailscale**:
+### Option B: Running with Docker Compose
 
 ```bash
 # Launch container with persistent SQLite volume
@@ -141,21 +162,24 @@ http://<YOUR-TAILSCALE-IP>:3000
 
 ---
 
-## ⚙️ Configuration
+## ⚙️ Configuration & Management
 
-In the **Settings** view of the web app, you can configure:
-- **Default Low Stock Threshold:** Global threshold quantity for low-stock warnings (default: `1`).
+In the **Settings** view of the web app (visible based on user role):
+- **User Roles & Family Management:** Admins can invite new family members, assign roles (`admin` or `member`), and delete accounts.
+- **Email & SMTP Settings:** Configure an outgoing SMTP server (e.g., Gmail with an App Password, port 587 or 465) for password recovery emails, with a built-in diagnostic test tool.
+- **Default Low Stock Threshold:** Global threshold quantity for low-stock warnings (default: `1`). Accessible by all users.
 - **Google Gemini API Key:** Optional key from [Google AI Studio](https://aistudio.google.com/app/apikey) for live AI recipe suggestions.
 - **Telegram Bot Token & Chat ID:** Credentials for real-time grocery management and automated expiry notifications.
 - **Alexa API Key:** Security authentication token for incoming Amazon Echo voice webhook requests.
+- **Backup & Restore:** Full JSON database export and replace/merge restore.
 
 ---
 
 ## 🧪 Testing
 
-Pantry Hub includes comprehensive test suites covering server API routes, SQLite database layer, Telegram long polling, Alexa integration, and React client components:
+Pantry Hub includes a comprehensive automated test suite with **36 test suites** covering **156 unit and integration tests** across server API routes, SQLite database migrations, role-based authorization, Telegram long polling, Alexa voice integration, and React client components:
 
 ```bash
-# Run all Vitest suites
+# Run all Vitest test suites
 npm test
 ```
