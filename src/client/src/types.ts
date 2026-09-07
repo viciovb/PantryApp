@@ -165,6 +165,7 @@ export interface User {
   id: number;
   username: string;
   displayName: string;
+  email?: string | null;
   mfaEnabled: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -186,5 +187,13 @@ export interface MfaSetupResponse {
   secret: string;
   qrCodeDataUrl: string;
   otpauthUrl: string;
+}
+
+export interface VerifyResetTokenResponse {
+  valid: boolean;
+  username?: string;
+  email?: string;
+  mfaRequired?: boolean;
+  error?: string;
 }
 

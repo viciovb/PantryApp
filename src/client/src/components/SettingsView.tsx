@@ -270,6 +270,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [showAddUser, setShowAddUser] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [addingUser, setAddingUser] = useState(false);
   const [userFeedback, setUserFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -301,7 +302,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setMfaSetupData(data);
       setMfaCodeInput('');
     } catch (err: any) {
-      setMfaFeedback({ type: 'error', text: err.message || 'Impossibile avviare configurazione MFA' });
+      setMfaFeedback({ type: 'error', text: err.message || 'Unable to start MFA configuration' });
     } finally {
       setLoadingMfaSetup(false);
     }
@@ -315,13 +316,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setEnablingMfa(true);
       setMfaFeedback(null);
       await enableMfa(mfaSetupData.secret, mfaCodeInput.trim());
-      setMfaFeedback({ type: 'success', text: 'MFA (TOTP) attivata con successo sul tuo account!' });
+      setMfaFeedback({ type: 'success', text: 'MFA (TOTP) successfully enabled on your account!' });
       setMfaSetupData(null);
       setMfaCodeInput('');
       await checkAuth();
       await loadUsers();
     } catch (err: any) {
-      setMfaFeedback({ type: 'error', text: err.message || 'Codice TOTP non valido. Riprova.' });
+      setMfaFeedback({ type: 'error', text: err.message || 'Invalid TOTP code. Please try again.' });
     } finally {
       setEnablingMfa(false);
     }
@@ -335,13 +336,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setDisablingMfa(true);
       setMfaFeedback(null);
       await disableMfa(disablePasswordInput);
-      setMfaFeedback({ type: 'success', text: 'MFA disattivata con successo.' });
+      setMfaFeedback({ type: 'success', text: 'MFA successfully disabled.' });
       setShowDisableMfa(false);
       setDisablePasswordInput('');
       await checkAuth();
       await loadUsers();
     } catch (err: any) {
-      setMfaFeedback({ type: 'error', text: err.message || 'Password errata.' });
+      setMfaFeedback({ type: 'error', text: err.message || 'Incorrect password.' });
     } finally {
       setDisablingMfa(false);
     }
@@ -357,16 +358,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       await addUser({
         username: newUsername.trim(),
         displayName: newDisplayName.trim() || newUsername.trim(),
+        email: newEmail.trim() || undefined,
         password: newPassword
       });
-      setUserFeedback({ type: 'success', text: `Account per ${newDisplayName || newUsername} creato con successo!` });
+      setUserFeedback({ type: 'success', text: `Account for ${newDisplayName || newUsername} created successfully!` });
       setNewUsername('');
       setNewDisplayName('');
+      setNewEmail('');
       setNewPassword('');
       setShowAddUser(false);
       await loadUsers();
     } catch (err: any) {
-      setUserFeedback({ type: 'error', text: err.message || 'Errore durante la creazione dell\'account' });
+      setUserFeedback({ type: 'error', text: err.message || 'Error creating account' });
     } finally {
       setAddingUser(false);
     }
@@ -590,10 +593,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <div>
                 <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
-                  Account & Sicurezza (MFA / 2FA)
+                  Account & Security (MFA / 2FA)
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Gestione account di famiglia e protezione accesso tramite Tailscale Funnel
+                  Manage family accounts and secure remote access via Tailscale Funnel
                 </p>
               </div>
             </div>
@@ -629,22 +632,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="flex items-center gap-2">
                   <KeyRound className="w-4 h-4 text-slate-700 dark:text-slate-300" />
                   <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    Autenticazione a Due Fattori (TOTP)
+                    Two-Factor Authentication (TOTP)
                   </span>
                   {user.mfaEnabled ? (
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                      Attiva
+                      Enabled
                     </span>
                   ) : (
                     <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300">
-                      Disattivata
+                      Disabled
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {user.mfaEnabled
-                    ? 'Il tuo account richiede un codice a 6 cifre ad ogni nuovo accesso da un dispositivo.'
-                    : 'Proteggi il tuo account con Google Authenticator, Apple Passwords / Portachiavi o 1Password.'}
+                    ? 'Your account requires a 6-digit TOTP code on every sign-in from a new device.'
+                    : 'Protect your account using Google Authenticator, Apple Passwords, or 1Password.'}
                 </p>
               </div>
 
@@ -660,7 +663,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   ) : (
                     <QrCode className="w-3.5 h-3.5" />
                   )}
-                  <span>Configura MFA</span>
+                  <span>Set up MFA</span>
                 </button>
               ) : (
                 <button
@@ -668,7 +671,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onClick={() => setShowDisableMfa(!showDisableMfa)}
                   className="px-4 py-2 bg-slate-200 hover:bg-rose-100 hover:text-rose-700 dark:bg-slate-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors shrink-0"
                 >
-                  <span>{showDisableMfa ? 'Annulla' : 'Disattiva MFA'}</span>
+                  <span>{showDisableMfa ? 'Cancel' : 'Disable MFA'}</span>
                 </button>
               )}
             </div>
@@ -680,7 +683,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-600 space-y-4"
               >
                 <div className="text-xs text-slate-600 dark:text-slate-300 font-semibold">
-                  1. Inquadra il codice QR con la tua app di autenticazione:
+                  1. Scan the QR code with your authenticator app:
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-6">
@@ -694,7 +697,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                   <div className="space-y-3 flex-1">
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      Oppure inserisci manualmente questa chiave segreta:
+                      Or manually enter this secret key:
                       <div className="mt-1 p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded font-mono text-xs text-slate-800 dark:text-slate-200 select-all break-all">
                         {mfaSetupData.secret}
                       </div>
@@ -702,7 +705,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        2. Inserisci il codice a 6 cifre per confermare:
+                        2. Enter the 6-digit code to confirm:
                       </label>
                       <div className="flex items-center gap-2">
                         <input
@@ -719,14 +722,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
                         >
                           {enablingMfa ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                          <span>Conferma e Attiva</span>
+                          <span>Confirm & Enable</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setMfaSetupData(null)}
                           className="px-3 py-2 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                         >
-                          Annulla
+                          Cancel
                         </button>
                       </div>
                     </div>
@@ -742,7 +745,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-600 space-y-3"
               >
                 <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">
-                  Per disattivare l'autenticazione a due fattori, inserisci la tua password attuale:
+                  To disable two-factor authentication, enter your current account password:
                 </p>
                 <div className="flex items-center gap-2 max-w-md">
                   <input
@@ -750,7 +753,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     required
                     value={disablePasswordInput}
                     onChange={e => setDisablePasswordInput(e.target.value)}
-                    placeholder="Password account"
+                    placeholder="Account password"
                     className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
                   <button
@@ -759,7 +762,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-1.5"
                   >
                     {disablingMfa ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                    <span>Disattiva Subito</span>
+                    <span>Disable Now</span>
                   </button>
                 </div>
               </form>
@@ -772,7 +775,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-slate-700 dark:text-slate-300" />
                 <span className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300">
-                  Account Familiari Registrati ({usersList.length})
+                  Registered Family Accounts ({usersList.length})
                 </span>
               </div>
               <button
@@ -781,7 +784,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>{showAddUser ? 'Chiudi' : 'Aggiungi Account'}</span>
+                <span>{showAddUser ? 'Close' : 'Add Account'}</span>
               </button>
             </div>
 
@@ -811,22 +814,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       {u.displayName.charAt(0) || u.username.charAt(0)}
                     </span>
                     <div>
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
-                        {u.displayName}
-                      </span>
-                      <span className="text-slate-400 dark:text-slate-500 ml-1.5 font-mono text-[11px]">
-                        @{u.username}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          {u.displayName}
+                        </span>
+                        <span className="text-slate-400 dark:text-slate-500 font-mono text-[11px]">
+                          @{u.username}
+                        </span>
+                      </div>
+                      {u.email && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {u.email}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {u.mfaEnabled ? (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300">
-                        MFA Attivo
+                        MFA Active
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500">
-                        MFA Non attivo
+                        MFA Inactive
                       </span>
                     )}
                   </div>
@@ -841,13 +851,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/80 dark:border-slate-700 space-y-3"
               >
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                  Crea nuovo account convivente:
+                  Create new family member account:
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <input
                     type="text"
                     required
-                    placeholder="Nome visualizzato (es. Moglie)"
+                    placeholder="Display name (e.g. Alessia)"
                     value={newDisplayName}
                     onChange={e => setNewDisplayName(e.target.value)}
                     className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100"
@@ -855,10 +865,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="Nome utente (es. moglie)"
+                    placeholder="Username (e.g. alessia)"
                     value={newUsername}
                     onChange={e => setNewUsername(e.target.value)}
                     className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100 font-mono"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email (e.g. alecip88@gmail.com)"
+                    value={newEmail}
+                    onChange={e => setNewEmail(e.target.value)}
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100"
                   />
                   <input
                     type="password"
@@ -875,14 +892,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onClick={() => setShowAddUser(false)}
                     className="px-3 py-1.5 text-xs text-slate-500"
                   >
-                    Annulla
+                    Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={addingUser}
                     className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
                   >
-                    {addingUser ? 'Creazione...' : 'Crea Account'}
+                    {addingUser ? 'Creating...' : 'Create Account'}
                   </button>
                 </div>
               </form>

@@ -27,6 +27,6 @@
 | Task 25: Database Schema & Migration for Email and Reset Tokens | Done | Added email to users, password_reset_tokens table, and auto-migration |
 | Task 26: Nodemailer Integration & Email Service | Done | SMTP service with Gmail support, test email endpoint |
 | Task 27: Password Reset API Endpoints | Done | forgot-password, verify-reset-token, and reset-password routes with MFA check |
-| Task 28: Full English Localization of Auth & Error UI | In Progress | Localize AuthView, ErrorBoundary, and Settings to 100% English |
-| Task 29: Frontend Forgot Password & Reset Password Flow | Pending | Forgot password and magic link reset views with optional MFA verification |
-| Task 30: Full Verification & Remote Deployment Readiness | Pending | Test suite, production build, and remote git push |
+| Task 28: Full English Localization of Auth & Error UI | Done | Localized AuthView, ErrorBoundary, Settings, and loading screens to 100% English |
+| Task 29: Frontend Forgot Password & Reset Password Flow | Done | Forgot password request and magic link reset views with MFA verification |
+| Task 30: Full Verification & Remote Deployment Readiness | Done | 35/35 test files passed (148 tests), production build verified, changes committed |

@@ -44,10 +44,10 @@ export class ErrorBoundary extends Component<Props, State> {
             <AlertTriangle className="w-8 h-8" />
           </div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-            Si è verificato un errore imprevisto
+            An unexpected error occurred
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mb-6">
-            L'applicazione ha riscontrato un problema durante il rendering. Prova a ricaricare la pagina o a svuotare la cache del browser.
+            The application encountered a problem during rendering. Please try reloading the page or clearing your browser cache.
           </p>
           {this.state.error && (
             <pre className="p-3 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-left text-[11px] font-mono text-rose-600 dark:text-rose-400 max-w-md overflow-x-auto mb-6">
@@ -59,7 +59,7 @@ export class ErrorBoundary extends Component<Props, State> {
             className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-2"
           >
             <RefreshCw className="w-4 h-4" />
-            <span>Ricarica Dispensa</span>
+            <span>Reload Pantry Hub</span>
           </button>
         </div>
       );

@@ -13,7 +13,8 @@ import {
   User,
   AuthStatusResponse,
   LoginResponse,
-  MfaSetupResponse
+  MfaSetupResponse,
+  VerifyResetTokenResponse
 } from './types.js';
 
 const API_BASE = '/api';
@@ -65,13 +66,13 @@ export async function apiFetch(url: string, init?: RequestInit): Promise<Respons
 
 export async function getAuthStatus(): Promise<AuthStatusResponse> {
   const res = await apiFetch(`${API_BASE}/auth/status`);
-  if (!res.ok) throw new Error('Errore durante il recupero dello stato di autenticazione');
+  if (!res.ok) throw new Error('Error fetching authentication status');
   return res.json();
 }
 
 export async function setupInitial(
-  primaryUser: { username: string; displayName?: string; password: string },
-  secondaryUser?: { username: string; displayName?: string; password: string }
+  primaryUser: { username: string; displayName?: string; email?: string; password: string },
+  secondaryUser?: { username: string; displayName?: string; email?: string; password: string }
 ): Promise<{ success: boolean; token: string; user: User }> {
   const res = await apiFetch(`${API_BASE}/auth/setup-initial`, {
     method: 'POST',
@@ -79,7 +80,7 @@ export async function setupInitial(
     body: JSON.stringify({ primaryUser, secondaryUser })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Errore configurazione iniziale');
+  if (!res.ok) throw new Error(data.error || 'Error during initial setup');
   if (data.token) {
     setStoredToken(data.token);
   }
@@ -93,7 +94,7 @@ export async function login(username: string, password: string): Promise<LoginRe
     body: JSON.stringify({ username, password })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Credenziali non valide');
+  if (!res.ok) throw new Error(data.error || 'Invalid credentials');
   if (data.token) {
     setStoredToken(data.token);
   }
@@ -110,7 +111,7 @@ export async function verifyMfa(
     body: JSON.stringify({ challengeToken, code })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Codice TOTP non valido');
+  if (!res.ok) throw new Error(data.error || 'Invalid TOTP verification code');
   if (data.token) {
     setStoredToken(data.token);
   }
@@ -127,7 +128,7 @@ export async function logout(): Promise<void> {
 
 export async function getMfaSetup(): Promise<MfaSetupResponse> {
   const res = await apiFetch(`${API_BASE}/auth/mfa/setup`);
-  if (!res.ok) throw new Error('Errore durante la configurazione MFA');
+  if (!res.ok) throw new Error('Error retrieving MFA setup');
   return res.json();
 }
 
@@ -138,7 +139,7 @@ export async function enableMfa(secret: string, code: string): Promise<{ success
     body: JSON.stringify({ secret, code })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Codice di verifica MFA non corretto');
+  if (!res.ok) throw new Error(data.error || 'Incorrect MFA verification code');
   return data;
 }
 
@@ -149,19 +150,20 @@ export async function disableMfa(password: string): Promise<{ success: boolean }
     body: JSON.stringify({ password })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Password errata');
+  if (!res.ok) throw new Error(data.error || 'Incorrect password');
   return data;
 }
 
 export async function getUsers(): Promise<User[]> {
   const res = await apiFetch(`${API_BASE}/auth/users`);
-  if (!res.ok) throw new Error('Errore nel recupero utenti');
+  if (!res.ok) throw new Error('Error fetching users');
   return res.json();
 }
 
 export async function addUser(userData: {
   username: string;
   displayName?: string;
+  email?: string;
   password: string;
 }): Promise<{ success: boolean; user: User }> {
   const res = await apiFetch(`${API_BASE}/auth/users`, {
@@ -170,7 +172,42 @@ export async function addUser(userData: {
     body: JSON.stringify(userData)
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Errore creazione utente');
+  if (!res.ok) throw new Error(data.error || 'Error creating user');
+  return data;
+}
+
+export async function requestPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
+  const res = await apiFetch(`${API_BASE}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error requesting password reset');
+  return data;
+}
+
+export async function verifyResetToken(token: string): Promise<VerifyResetTokenResponse> {
+  const res = await apiFetch(`${API_BASE}/auth/verify-reset-token?token=${encodeURIComponent(token)}`);
+  const data = await res.json();
+  if (!res.ok) {
+    return { valid: false, error: data.error || 'Invalid or expired reset token' };
+  }
+  return data;
+}
+
+export async function submitPasswordReset(payload: {
+  token: string;
+  newPassword: string;
+  mfaCode?: string;
+}): Promise<{ success: boolean; message: string }> {
+  const res = await apiFetch(`${API_BASE}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error resetting password');
   return data;
 }
 

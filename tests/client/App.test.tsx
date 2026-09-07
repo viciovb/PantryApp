@@ -265,8 +265,8 @@ describe('App Shell & Navigation', () => {
       render(<App />);
     });
 
-    expect(screen.getByText(/Configurazione iniziale di sicurezza/i)).toBeDefined();
-    expect(screen.getByRole('button', { name: /Salva Credenziali e Inizia/i })).toBeDefined();
+    expect(screen.getByText(/Initial Security Setup/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Save Credentials & Get Started/i })).toBeDefined();
   });
 
   it('renders login screen when unauthenticated', async () => {
@@ -284,7 +284,7 @@ describe('App Shell & Navigation', () => {
       render(<App />);
     });
 
-    expect(screen.getByText(/Accesso riservato alla dispensa/i)).toBeDefined();
-    expect(screen.getByRole('button', { name: /Accedi/i })).toBeDefined();
+    expect(screen.getByText(/Restricted Pantry Access/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Sign In/i })).toBeDefined();
   });
 });

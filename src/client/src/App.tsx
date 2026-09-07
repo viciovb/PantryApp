@@ -69,6 +69,24 @@ function MainApp() {
   // Preselected ingredient for recipes
   const [selectedIngredientForRecipe, setSelectedIngredientForRecipe] = useState<number | null>(null);
 
+  // Reset token from URL (?reset_token=...)
+  const [resetToken, setResetToken] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('reset_token');
+    }
+    return null;
+  });
+
+  const handleClearResetToken = () => {
+    setResetToken(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('reset_token');
+      window.history.replaceState({}, '', url.pathname + (url.search ? url.search : ''));
+    }
+  };
+
   // Waste & Consumption tracking
   const [wasteStats, setWasteStats] = useState<WasteStats | null>(null);
   const [wasteModalItem, setWasteModalItem] = useState<PantryItem | null>(null);
@@ -339,9 +357,18 @@ function MainApp() {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
         <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
         <p className="mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-          Caricamento Dispensa...
+          Loading Pantry Hub...
         </p>
       </div>
+    );
+  }
+
+  if (resetToken) {
+    return (
+      <AuthView
+        resetToken={resetToken}
+        onClearResetToken={handleClearResetToken}
+      />
     );
   }
 
