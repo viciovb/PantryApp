@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
   display_name TEXT NOT NULL,
   email TEXT UNIQUE COLLATE NOCASE,
+  role TEXT NOT NULL DEFAULT 'member',
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
   mfa_secret TEXT,

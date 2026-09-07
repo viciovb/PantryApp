@@ -164,6 +164,7 @@ export async function addUser(userData: {
   username: string;
   displayName?: string;
   email?: string;
+  role?: 'admin' | 'member';
   password: string;
 }): Promise<{ success: boolean; user: User }> {
   const res = await apiFetch(`${API_BASE}/auth/users`, {
@@ -173,6 +174,15 @@ export async function addUser(userData: {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Error creating user');
+  return data;
+}
+
+export async function deleteUser(id: number): Promise<{ success: boolean; id: number }> {
+  const res = await apiFetch(`${API_BASE}/auth/users/${id}`, {
+    method: 'DELETE'
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to delete user');
   return data;
 }
 

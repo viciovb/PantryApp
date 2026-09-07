@@ -5,6 +5,8 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { SettingsView } from '../../src/client/src/components/SettingsView.js';
+import { AuthProvider } from '../../src/client/src/context/AuthContext.js';
+import * as api from '../../src/client/src/api.js';
 
 describe('SettingsView Component', () => {
   it('renders settings fields and backup buttons', () => {
@@ -109,5 +111,94 @@ describe('SettingsView Component', () => {
       alexa_enabled: 'true',
       alexa_api_key: 'test-alexa-key-123'
     }));
+  });
+
+  it('restricts view for member users (hides integrations, SMTP, backup, and family accounts)', async () => {
+    vi.spyOn(api, 'getAuthStatus').mockResolvedValue({
+      setupNeeded: false,
+      user: {
+        id: 2,
+        username: 'alessia',
+        displayName: 'Alessia',
+        role: 'member',
+        mfaEnabled: false
+      }
+    });
+
+    await act(async () => {
+      render(
+        <AuthProvider>
+          <SettingsView
+            settings={{
+              default_low_stock_threshold: '1',
+              gemini_api_key: 'secret-gemini-key',
+              telegram_enabled: 'true',
+              telegram_bot_token: '123:token',
+              alexa_enabled: 'true',
+              alexa_api_key: 'secret-alexa-key'
+            }}
+            onSaveSettings={vi.fn()}
+            onRestoreComplete={vi.fn()}
+          />
+        </AuthProvider>
+      );
+    });
+
+    // Member can see threshold and MFA
+    expect(screen.getByLabelText(/Default Low Stock Threshold/i)).toBeDefined();
+    expect(screen.getByText(/Two-Factor Authentication \(TOTP\)/i)).toBeDefined();
+
+    // Member CANNOT see admin integrations or cards
+    expect(screen.queryByLabelText(/Google Gemini API Key/i)).toBeNull();
+    expect(screen.queryByText(/Email & SMTP Settings/i)).toBeNull();
+    expect(screen.queryByText(/Telegram Expiry Alerts/i)).toBeNull();
+    expect(screen.queryByText(/Alexa Voice Assistant/i)).toBeNull();
+    expect(screen.queryByText(/Backup & Restore/i)).toBeNull();
+    expect(screen.queryByText(/Registered Family Accounts/i)).toBeNull();
+  });
+
+  it('renders full controls for admin users (shows integrations, SMTP, backup, and family accounts)', async () => {
+    vi.spyOn(api, 'getAuthStatus').mockResolvedValue({
+      setupNeeded: false,
+      user: {
+        id: 1,
+        username: 'vicio',
+        displayName: 'Vincenzo',
+        role: 'admin',
+        mfaEnabled: true
+      }
+    });
+    vi.spyOn(api, 'getUsers').mockResolvedValue([
+      { id: 1, username: 'vicio', displayName: 'Vincenzo', role: 'admin', mfaEnabled: true },
+      { id: 2, username: 'alessia', displayName: 'Alessia', role: 'member', mfaEnabled: false }
+    ]);
+
+    await act(async () => {
+      render(
+        <AuthProvider>
+          <SettingsView
+            settings={{
+              default_low_stock_threshold: '1',
+              gemini_api_key: 'secret-gemini-key',
+              telegram_enabled: 'true',
+              telegram_bot_token: '123:token',
+              alexa_enabled: 'true',
+              alexa_api_key: 'secret-alexa-key'
+            }}
+            onSaveSettings={vi.fn()}
+            onRestoreComplete={vi.fn()}
+          />
+        </AuthProvider>
+      );
+    });
+
+    // Admin can see everything
+    expect(screen.getByLabelText(/Default Low Stock Threshold/i)).toBeDefined();
+    expect(screen.getByLabelText(/Google Gemini API Key/i)).toBeDefined();
+    expect(screen.getByText(/Email & SMTP Settings/i)).toBeDefined();
+    expect(screen.getByText(/Telegram Expiry Alerts/i)).toBeDefined();
+    expect(screen.getByText(/Alexa Voice Assistant/i)).toBeDefined();
+    expect(screen.getByText(/Backup & Restore/i)).toBeDefined();
+    expect(screen.getByText(/Registered Family Accounts/i)).toBeDefined();
   });
 });

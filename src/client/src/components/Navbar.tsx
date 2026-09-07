@@ -34,6 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }
   const user = authContext?.user;
   const logout = authContext?.logout || (() => Promise.resolve());
+  const isAdmin = user?.role === 'admin';
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
@@ -122,7 +123,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Settings className="w-4 h-4" />
-              Settings & Backup
+              {isAdmin ? 'Settings & Backup' : 'Settings'}
             </button>
           </nav>
 

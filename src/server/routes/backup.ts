@@ -1,7 +1,8 @@
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
 import { getDatabase } from '../db/index.js';
 import { getItems, createItem, PantryItem } from '../db/items.js';
 import { getAllSettings, setSetting } from '../db/settings.js';
+import { requireAdmin, AuthenticatedRequest } from '../middleware/auth.js';
 
 export const backupRouter = Router();
 
@@ -13,7 +14,7 @@ export interface BackupData {
 }
 
 // GET /api/backup/export
-backupRouter.get('/export', (_req: Request, res: Response) => {
+backupRouter.get('/export', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
   const items = getItems();
   const settings = getAllSettings();
 
@@ -30,7 +31,7 @@ backupRouter.get('/export', (_req: Request, res: Response) => {
 });
 
 // POST /api/backup/import
-backupRouter.post('/import', (req: Request, res: Response) => {
+backupRouter.post('/import', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
   const { backup, mode = 'replace' } = req.body;
 
   if (!backup || typeof backup !== 'object' || !Array.isArray(backup.items)) {

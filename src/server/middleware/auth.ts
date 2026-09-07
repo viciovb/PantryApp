@@ -5,6 +5,8 @@ export interface ClientUser {
   id: number;
   username: string;
   displayName: string;
+  email?: string | null;
+  role: 'admin' | 'member';
   mfaEnabled: boolean;
 }
 
@@ -35,11 +37,13 @@ export function extractSessionToken(req: Request): string | null {
   return null;
 }
 
-export function toSafeUser(user: UserRow | { id: number; username: string; display_name: string; mfa_enabled: number }): ClientUser {
+export function toSafeUser(user: UserRow | { id: number; username: string; display_name: string; email?: string | null; role?: 'admin' | 'member'; mfa_enabled: number }): ClientUser {
   return {
     id: user.id,
     username: user.username,
     displayName: user.display_name,
+    email: user.email || null,
+    role: (user.role as 'admin' | 'member') || 'member',
     mfaEnabled: user.mfa_enabled === 1
   };
 }
@@ -53,13 +57,13 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 
   const token = extractSessionToken(req);
   if (!token) {
-    res.status(401).json({ error: 'Autenticazione richiesta' });
+    res.status(401).json({ error: 'Authentication required' });
     return;
   }
 
   const session = getSession(token);
   if (!session) {
-    res.status(401).json({ error: 'Sessione non valida o scaduta' });
+    res.status(401).json({ error: 'Session invalid or expired' });
     return;
   }
 
@@ -67,8 +71,32 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
     id: session.user_id,
     username: session.username,
     displayName: session.display_name,
+    role: session.role || 'member',
     mfaEnabled: session.mfa_enabled === 1
   };
   req.sessionToken = token;
+  next();
+}
+
+export function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  if (getUserCount() === 0) {
+    return next();
+  }
+
+  if (!req.user) {
+    return requireAuth(req, res, () => {
+      if (!req.user || req.user.role !== 'admin') {
+        res.status(403).json({ error: 'Administrator access required' });
+        return;
+      }
+      next();
+    });
+  }
+
+  if (req.user.role !== 'admin') {
+    res.status(403).json({ error: 'Administrator access required' });
+    return;
+  }
+
   next();
 }

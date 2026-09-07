@@ -15,7 +15,8 @@ import {
   createResetToken,
   getResetToken,
   markResetTokenUsed,
-  deleteUserSessions
+  deleteUserSessions,
+  deleteUser
 } from '../db/users.js';
 import {
   generateSalt,
@@ -31,6 +32,7 @@ import {
 } from '../services/emailService.js';
 import {
   requireAuth,
+  requireAdmin,
   extractSessionToken,
   toSafeUser,
   AuthenticatedRequest
@@ -72,6 +74,7 @@ authRouter.get('/status', (req, res) => {
           username: session.username,
           displayName: session.display_name,
           email: (session as any).email || null,
+          role: session.role || 'member',
           mfaEnabled: session.mfa_enabled === 1
         }
       });
@@ -106,6 +109,7 @@ authRouter.post('/setup-initial', async (req, res) => {
       username: primaryUser.username.trim(),
       displayName: (primaryUser.displayName || primaryUser.username).trim(),
       email: primaryUser.email ? primaryUser.email.trim() : null,
+      role: 'admin',
       passwordHash: primaryHash,
       salt: primarySalt
     });
@@ -117,6 +121,7 @@ authRouter.post('/setup-initial', async (req, res) => {
         username: secondaryUser.username.trim(),
         displayName: (secondaryUser.displayName || secondaryUser.username).trim(),
         email: secondaryUser.email ? secondaryUser.email.trim() : null,
+        role: 'member',
         passwordHash: secHash,
         salt: secSalt
       });
@@ -441,10 +446,10 @@ authRouter.get('/users', requireAuth, (_req, res) => {
   res.json(users);
 });
 
-// Add spouse / new user
-authRouter.post('/users', requireAuth, async (req, res) => {
+// Add spouse / new user (admin only)
+authRouter.post('/users', requireAdmin, async (req, res) => {
   try {
-    const { username, displayName, email, password } = req.body || {};
+    const { username, displayName, email, password, role } = req.body || {};
     if (!username || !password) {
       res.status(400).json({ error: 'Username and password required' });
       return;
@@ -460,12 +465,14 @@ authRouter.post('/users', requireAuth, async (req, res) => {
       return;
     }
 
+    const userRole: 'admin' | 'member' = role === 'admin' ? 'admin' : 'member';
     const salt = generateSalt();
     const hash = await hashPassword(password, salt);
     const newUser = createUser({
       username: username.trim(),
       displayName: (displayName || username).trim(),
       email: email ? email.trim() : null,
+      role: userRole,
       passwordHash: hash,
       salt
     });
@@ -476,5 +483,46 @@ authRouter.post('/users', requireAuth, async (req, res) => {
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Error creating user' });
+  }
+});
+
+// Delete user (admin only)
+authRouter.delete('/users/:id', requireAdmin, (req: AuthenticatedRequest, res) => {
+  try {
+    const targetId = parseInt(req.params.id, 10);
+    if (isNaN(targetId)) {
+      res.status(400).json({ error: 'Invalid user ID' });
+      return;
+    }
+
+    if (req.user && req.user.id === targetId) {
+      res.status(400).json({ error: 'Cannot delete your own account' });
+      return;
+    }
+
+    const targetUser = getUserById(targetId);
+    if (!targetUser) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    if (targetUser.role === 'admin') {
+      const allUsers = getAllUsers();
+      const adminCount = allUsers.filter(u => u.role === 'admin').length;
+      if (adminCount <= 1) {
+        res.status(400).json({ error: 'Cannot delete the only administrator' });
+        return;
+      }
+    }
+
+    const deleted = deleteUser(targetId);
+    if (!deleted) {
+      res.status(500).json({ error: 'Failed to delete user' });
+      return;
+    }
+
+    res.json({ success: true, id: targetId });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Error deleting user' });
   }
 });

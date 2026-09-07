@@ -5,6 +5,7 @@ export interface UserRow {
   username: string;
   display_name: string;
   email: string | null;
+  role: 'admin' | 'member';
   password_hash: string;
   salt: string;
   mfa_secret: string | null;
@@ -25,6 +26,7 @@ export interface SessionRow {
 export interface SessionWithUser extends SessionRow {
   username: string;
   display_name: string;
+  role: 'admin' | 'member';
   mfa_enabled: number;
 }
 
@@ -38,6 +40,7 @@ export function createUser(input: {
   username: string;
   displayName: string;
   email?: string | null;
+  role?: 'admin' | 'member';
   passwordHash: string;
   salt: string;
   mfaSecret?: string | null;
@@ -45,15 +48,17 @@ export function createUser(input: {
 }): UserRow {
   const db = getDatabase();
   const now = new Date().toISOString();
+  const role = input.role || 'member';
   const stmt = db.prepare(`
-    INSERT INTO users (username, display_name, email, password_hash, salt, mfa_secret, mfa_enabled, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (username, display_name, email, role, password_hash, salt, mfa_secret, mfa_enabled, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const result = stmt.run(
     input.username.trim().toLowerCase(),
     input.displayName.trim(),
     input.email ? input.email.trim().toLowerCase() : null,
+    role,
     input.passwordHash,
     input.salt,
     input.mfaSecret || null,
@@ -107,7 +112,7 @@ export function updateUserPassword(id: number, passwordHash: string, salt: strin
 export function getAllUsers(): SafeUser[] {
   const db = getDatabase();
   return db.prepare(`
-    SELECT id, username, display_name, email, mfa_enabled, created_at, updated_at
+    SELECT id, username, display_name, email, role, mfa_enabled, created_at, updated_at
     FROM users
     ORDER BY id ASC
   `).all() as SafeUser[];
@@ -138,7 +143,7 @@ export function getSession(token: string): SessionWithUser | null {
 
   const row = db.prepare(`
     SELECT s.token, s.user_id, s.expires_at, s.created_at,
-           u.username, u.display_name, u.mfa_enabled
+           u.username, u.display_name, u.role, u.mfa_enabled
     FROM sessions s
     JOIN users u ON s.user_id = u.id
     WHERE s.token = ? AND s.expires_at > ?
@@ -199,3 +204,12 @@ export function deleteUserSessions(userId: number): void {
   const db = getDatabase();
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
 }
+
+export function deleteUser(id: number): boolean {
+  const db = getDatabase();
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+  db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(id);
+  const result = db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  return result.changes > 0;
+}
+

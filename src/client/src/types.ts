@@ -166,6 +166,7 @@ export interface User {
   username: string;
   displayName: string;
   email?: string | null;
+  role: 'admin' | 'member';
   mfaEnabled: boolean;
   createdAt?: string;
   updatedAt?: string;

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { sendTelegramMessage, checkAndSendExpiryAlerts } from '../services/telegramBot.js';
 import { isTelegramPollingActive } from '../services/telegramPolling.js';
 import { getSetting } from '../db/settings.js';
+import { requireAdmin, AuthenticatedRequest } from '../middleware/auth.js';
 
 export const telegramRouter = Router();
 
@@ -24,7 +25,7 @@ telegramRouter.get('/status', (_req: Request, res: Response) => {
 });
 
 // POST /api/telegram/test
-telegramRouter.post('/test', async (req: Request, res: Response) => {
+telegramRouter.post('/test', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const token = req.body.token || getSetting('telegram_bot_token') || process.env.TELEGRAM_BOT_TOKEN;
   const chatId = req.body.chatId || getSetting('telegram_chat_id') || process.env.TELEGRAM_CHAT_ID;
 
@@ -46,7 +47,7 @@ telegramRouter.post('/test', async (req: Request, res: Response) => {
 });
 
 // POST /api/telegram/send-alerts
-telegramRouter.post('/send-alerts', async (req: Request, res: Response) => {
+telegramRouter.post('/send-alerts', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
   const token = req.body.token;
   const chatId = req.body.chatId;
   const daysAhead = req.body.daysAhead ? parseInt(req.body.daysAhead, 10) : undefined;
