@@ -196,3 +196,51 @@ export function getLowStockItems(): PantryItem[] {
 
   return stmt.all(defaultThreshold) as unknown as PantryItem[];
 }
+
+export function createItemsBatch(inputs: CreateItemInput[]): PantryItem[] {
+  if (!inputs || inputs.length === 0) return [];
+
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  const created: PantryItem[] = [];
+
+  const stmt = db.prepare(`
+    INSERT INTO items (
+      barcode, name, brand, category, location, image_url,
+      quantity, unit, expiry_date, low_stock_threshold, notes,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  db.exec('BEGIN TRANSACTION');
+  try {
+    for (const input of inputs) {
+      if (!input.name || !input.name.trim()) continue;
+      const info = stmt.run(
+        input.barcode ?? null,
+        input.name.trim().slice(0, 255),
+        input.brand ?? null,
+        input.category ?? null,
+        input.location || 'Dispensa',
+        input.image_url ?? null,
+        input.quantity ?? 1,
+        input.unit ?? 'pcs',
+        input.expiry_date ?? null,
+        input.low_stock_threshold ?? null,
+        input.notes ?? null,
+        now,
+        now
+      );
+      const row = getItemById(Number(info.lastInsertRowid));
+      if (row) created.push(row);
+    }
+    db.exec('COMMIT');
+    return created;
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {}
+    throw err;
+  }
+}
+
