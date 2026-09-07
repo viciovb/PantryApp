@@ -143,12 +143,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Food Waste & Consumption Impact Widget */}
-      <WasteStatsWidget
-        stats={wasteStats || null}
-        onEditLog={onEditWasteLog}
-        onDeleteLog={onDeleteWasteLog}
-      />
 
       {/* Priority Section 1: Expiring Soon */}
       {expiringItems.length > 0 && (
@@ -397,6 +391,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
       </section>
+
+      {/* Food Waste & Consumption Impact Widget */}
+      <WasteStatsWidget
+        stats={wasteStats || null}
+        onEditLog={onEditWasteLog}
+        onDeleteLog={onDeleteWasteLog}
+      />
     </div>
   );
 };

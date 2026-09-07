@@ -22,7 +22,8 @@ import {
   Users,
   UserPlus,
   KeyRound,
-  LogOut
+  LogOut,
+  Mail
 } from 'lucide-react';
 import { AppSettings, User, MfaSetupResponse } from '../types.js';
 import {
@@ -35,7 +36,8 @@ import {
   enableMfa,
   disableMfa,
   getUsers,
-  addUser
+  addUser,
+  testSmtpEmail
 } from '../api.js';
 import { useAuth } from '../context/AuthContext.js';
 
@@ -240,6 +242,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [copiedLambda, setCopiedLambda] = useState(false);
   const [copiedModel, setCopiedModel] = useState(false);
 
+  // Email & SMTP States
+  const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
+  const [smtpPort, setSmtpPort] = useState('587');
+  const [smtpUser, setSmtpUser] = useState('');
+  const [smtpPass, setSmtpPass] = useState('');
+  const [showSmtpPass, setShowSmtpPass] = useState(false);
+  const [smtpSecure, setSmtpSecure] = useState(false);
+  const [smtpFrom, setSmtpFrom] = useState('');
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [emailSaveSuccess, setEmailSaveSuccess] = useState(false);
+  const [testEmailRecipient, setTestEmailRecipient] = useState('');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailFeedback, setTestEmailFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   // Backup & Restore states
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -386,8 +402,67 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setTelegramAlertDays(settings.telegram_alert_days || '3');
       setAlexaEnabled(settings.alexa_enabled === 'true');
       setAlexaApiKey(settings.alexa_api_key || '');
+      setSmtpHost(settings.smtp_host || 'smtp.gmail.com');
+      setSmtpPort(settings.smtp_port || '587');
+      setSmtpUser(settings.smtp_user || '');
+      setSmtpPass(settings.smtp_pass || '');
+      setSmtpSecure(settings.smtp_secure === 'true' || settings.smtp_port === '465');
+      setSmtpFrom(settings.smtp_from || '');
+      if (user?.email) {
+        setTestEmailRecipient(prev => prev || user.email || '');
+      }
     }
-  }, [settings]);
+  }, [settings, user]);
+
+  const handleSaveEmailSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSavingEmail(true);
+      await onSaveSettings({
+        ...settings,
+        smtp_host: smtpHost.trim(),
+        smtp_port: smtpPort.trim(),
+        smtp_user: smtpUser.trim(),
+        smtp_pass: smtpPass.trim(),
+        smtp_secure: smtpSecure ? 'true' : 'false',
+        smtp_from: smtpFrom.trim()
+      });
+      setEmailSaveSuccess(true);
+      setTimeout(() => setEmailSaveSuccess(false), 3000);
+    } catch {
+      // ignore
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    const recipient = testEmailRecipient.trim() || user?.email || smtpUser.trim();
+    if (!recipient) {
+      setTestEmailFeedback({ type: 'error', text: 'Please specify a recipient email address.' });
+      return;
+    }
+    try {
+      setSendingTestEmail(true);
+      setTestEmailFeedback(null);
+      // Auto-save the current settings first
+      await onSaveSettings({
+        ...settings,
+        smtp_host: smtpHost.trim(),
+        smtp_port: smtpPort.trim(),
+        smtp_user: smtpUser.trim(),
+        smtp_pass: smtpPass.trim(),
+        smtp_secure: smtpSecure ? 'true' : 'false',
+        smtp_from: smtpFrom.trim()
+      });
+      await testSmtpEmail(recipient);
+      setTestEmailFeedback({ type: 'success', text: `Test email successfully sent to ${recipient}!` });
+    } catch (err: any) {
+      setTestEmailFeedback({ type: 'error', text: err.message || 'Failed to send test email. Check your SMTP settings.' });
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -917,6 +992,174 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Email & SMTP Settings (Password Recovery) */}
+      <form onSubmit={handleSaveEmailSettings} className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-700">
+          <div className="flex items-center gap-2">
+            <Mail className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Email & SMTP Settings (Password Recovery)</h3>
+          </div>
+          <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60 w-fit">
+            Password Reset
+          </span>
+        </div>
+
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Configure an SMTP service (such as Gmail, Outlook, or custom SMTP) to send password recovery emails and magic reset links to users.
+        </p>
+
+        {emailSaveSuccess && (
+          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs sm:text-sm flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Email & SMTP settings saved successfully!</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+              SMTP Host
+            </label>
+            <input
+              type="text"
+              value={smtpHost}
+              onChange={e => setSmtpHost(e.target.value)}
+              placeholder="smtp.gmail.com"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+              SMTP Port
+            </label>
+            <input
+              type="text"
+              value={smtpPort}
+              onChange={e => setSmtpPort(e.target.value)}
+              placeholder="587"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+              Username / Email
+            </label>
+            <input
+              type="email"
+              value={smtpUser}
+              onChange={e => setSmtpUser(e.target.value)}
+              placeholder="viciovb@gmail.com"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+              Password or App Password
+            </label>
+            <div className="relative">
+              <input
+                type={showSmtpPass ? 'text' : 'password'}
+                value={smtpPass}
+                onChange={e => setSmtpPass(e.target.value)}
+                placeholder="16-character App Password"
+                className="w-full pr-10 px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowSmtpPass(!showSmtpPass)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                {showSmtpPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+              Sender Name & Email ("From")
+            </label>
+            <input
+              type="text"
+              value={smtpFrom}
+              onChange={e => setSmtpFrom(e.target.value)}
+              placeholder="Pantry Hub <viciovb@gmail.com>"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+          💡 <strong>Gmail Users:</strong> Standard Google passwords will not work for SMTP. You must generate an <strong>App Password</strong> in your Google Account:
+          <span className="block mt-1 font-mono text-[11px]">Google Account &rarr; Security &rarr; 2-Step Verification &rarr; App Passwords</span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={savingEmail}
+            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center justify-center gap-2"
+          >
+            {savingEmail ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <Check className="w-4 h-4" />
+            )}
+            <span>Save Email Settings</span>
+          </button>
+        </div>
+
+        {/* Test Email Section */}
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-700 space-y-3">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-700 dark:text-slate-300">
+            <Send className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Send Test Email</span>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="email"
+              value={testEmailRecipient}
+              onChange={e => setTestEmailRecipient(e.target.value)}
+              placeholder="recipient@example.com"
+              className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button
+              type="button"
+              onClick={handleTestEmail}
+              disabled={sendingTestEmail || !testEmailRecipient.trim()}
+              className="px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+            >
+              {sendingTestEmail ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+              <span>Send Test Email</span>
+            </button>
+          </div>
+
+          {testEmailFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
+                testEmailFeedback.type === 'success'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+                  : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
+              }`}
+            >
+              {testEmailFeedback.type === 'success' ? (
+                <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              )}
+              <span>{testEmailFeedback.text}</span>
+            </div>
+          )}
+        </div>
+      </form>
 
       {/* General Settings Form */}
       <form onSubmit={handleSave} className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">

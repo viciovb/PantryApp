@@ -478,3 +478,17 @@ export async function deleteWasteLog(id: number): Promise<{ success: boolean; id
   }
   return res.json();
 }
+
+export async function testSmtpEmail(to: string): Promise<{ success: boolean; messageId?: string }> {
+  const res = await apiFetch(`${API_BASE}/settings/test-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to send test email');
+  }
+  return data;
+}
+
