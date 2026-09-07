@@ -22,3 +22,4 @@
 | Task 20: iOS & PWA App Icon Redesign | Done | Modern Emerald Pantry SVG and solid PNG assets for iOS Home Screen & PWA |
 | Task 21: User Authentication & MFA (2FA) | Done | 2-user auth, TOTP 2FA with QR setup, persistent sessions, route protection & Alexa exemption |
 | Task 22: Debug Blank Page Outside Tailscale | Done | Diagnosed 502/down server on pantryapp machine + updated SW to network-first & added ErrorBoundary |
+| Task 23: Fix Build Types & Diagnose 502 on pantryapp | In Progress | Added ambient qrcode.d.ts & build types to dependencies; verified port 3000 connection refused on 100.123.83.21 |
