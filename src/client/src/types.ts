@@ -198,3 +198,26 @@ export interface VerifyResetTokenResponse {
   error?: string;
 }
 
+export interface ExtractedReceiptItem {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  category: string;
+  location: string;
+  selected: boolean;
+}
+
+export interface ReceiptScanResult {
+  store?: string | null;
+  date?: string | null;
+  items: Array<{
+    name: string;
+    quantity: number;
+    unit: string;
+    category: string;
+    location: string;
+  }>;
+}
+
+

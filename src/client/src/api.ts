@@ -14,7 +14,8 @@ import {
   AuthStatusResponse,
   LoginResponse,
   MfaSetupResponse,
-  VerifyResetTokenResponse
+  VerifyResetTokenResponse,
+  ReceiptScanResult
 } from './types.js';
 
 const API_BASE = '/api';
@@ -244,6 +245,21 @@ export async function createItem(item: Partial<CreateItemInput> & { name: string
   return res.json();
 }
 
+export async function createItemsBatch(items: Partial<CreateItemInput>[]): Promise<PantryItem[]> {
+  const res = await apiFetch(`${API_BASE}/items/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to create items in batch' }));
+    throw new Error(err.message || err.error || 'Failed to create items in batch');
+  }
+  const data = await res.json();
+  return data.items;
+}
+
+
 export async function updateItem(id: number, item: Partial<CreateItemInput>): Promise<PantryItem> {
   const res = await apiFetch(`${API_BASE}/items/${id}`, {
     method: 'PUT',
@@ -283,6 +299,28 @@ export async function identifyProductFromImage(
   const data = await res.json();
   return data.product;
 }
+
+export async function scanReceiptImage(
+  imageBase64: string,
+  mimeType = 'image/jpeg'
+): Promise<ReceiptScanResult> {
+  const res = await apiFetch(`${API_BASE}/products/scan-receipt`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: imageBase64, mimeType })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to scan receipt image' }));
+    throw new Error(err.message || err.error || 'Failed to scan receipt image');
+  }
+  const data = await res.json();
+  return {
+    store: data.store,
+    date: data.date,
+    items: data.items || []
+  };
+}
+
 
 export async function fetchRecipeSuggestions(ingredientIds?: number[]): Promise<SuggestedRecipeResult> {
   const res = await apiFetch(`${API_BASE}/recipes/suggest`, {
