@@ -9,7 +9,7 @@ describe('Alexa Shopping List Endpoint (POST /api/alexa/shopping-list)', () => {
   const app = createApp();
 
   beforeEach(() => {
-    const db = getDatabase();
+    const db = getDatabase(':memory:');
     db.prepare('DELETE FROM shopping_list').run();
     db.prepare('DELETE FROM settings').run();
     setSetting('alexa_enabled', 'true');

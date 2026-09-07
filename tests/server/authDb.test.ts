@@ -11,7 +11,11 @@ import {
   createSession,
   getSession,
   deleteSession,
-  deleteExpiredSessions
+  deleteExpiredSessions,
+  getUserByEmail,
+  createResetToken,
+  getResetToken,
+  markResetTokenUsed
 } from '../../src/server/db/users.js';
 
 describe('Auth DB Layer (Users & Sessions)', () => {
@@ -96,5 +100,41 @@ describe('Auth DB Layer (Users & Sessions)', () => {
     // Expired session handling
     createSession(user.id, 'expired_token', -1); // already expired yesterday
     expect(getSession('expired_token')).toBeNull();
+  });
+
+  it('manages user emails and password reset tokens', () => {
+    const user = createUser({
+      username: 'vicio',
+      displayName: 'Vincenzo',
+      email: 'viciovb@gmail.com',
+      passwordHash: 'hash123',
+      salt: 'salt123'
+    });
+
+    expect(user.email).toBe('viciovb@gmail.com');
+
+    // Query by email (case-insensitive)
+    const found = getUserByEmail('ViCiOvB@gmail.com');
+    expect(found).not.toBeNull();
+    expect(found?.id).toBe(user.id);
+    expect(found?.username).toBe('vicio');
+
+    // Create password reset token
+    const token = 'test_reset_token_64chars';
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const createdToken = createResetToken(user.id, token, expiresAt);
+    expect(createdToken.token).toBe(token);
+    expect(createdToken.used).toBe(0);
+
+    // Retrieve token
+    const retrieved = getResetToken(token);
+    expect(retrieved).not.toBeNull();
+    expect(retrieved?.user_id).toBe(user.id);
+    expect(retrieved?.used).toBe(0);
+
+    // Mark as used
+    markResetTokenUsed(token);
+    const updated = getResetToken(token);
+    expect(updated?.used).toBe(1);
   });
 });

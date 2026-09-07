@@ -8,7 +8,7 @@ describe('Alexa Settings & API Key Management', () => {
   const app = createApp();
 
   beforeEach(() => {
-    const db = getDatabase();
+    const db = getDatabase(':memory:');
     db.prepare('DELETE FROM settings').run();
   });
 

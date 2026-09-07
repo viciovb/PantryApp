@@ -4,6 +4,7 @@ export interface UserRow {
   id: number;
   username: string;
   display_name: string;
+  email: string | null;
   password_hash: string;
   salt: string;
   mfa_secret: string | null;
@@ -36,6 +37,7 @@ export function getUserCount(): number {
 export function createUser(input: {
   username: string;
   displayName: string;
+  email?: string | null;
   passwordHash: string;
   salt: string;
   mfaSecret?: string | null;
@@ -44,13 +46,14 @@ export function createUser(input: {
   const db = getDatabase();
   const now = new Date().toISOString();
   const stmt = db.prepare(`
-    INSERT INTO users (username, display_name, password_hash, salt, mfa_secret, mfa_enabled, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (username, display_name, email, password_hash, salt, mfa_secret, mfa_enabled, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const result = stmt.run(
     input.username.trim().toLowerCase(),
     input.displayName.trim(),
+    input.email ? input.email.trim().toLowerCase() : null,
     input.passwordHash,
     input.salt,
     input.mfaSecret || null,
@@ -66,6 +69,12 @@ export function createUser(input: {
 export function getUserByUsername(username: string): UserRow | null {
   const db = getDatabase();
   const row = db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').get(username.trim().toLowerCase()) as UserRow | undefined;
+  return row || null;
+}
+
+export function getUserByEmail(email: string): UserRow | null {
+  const db = getDatabase();
+  const row = db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email.trim().toLowerCase()) as UserRow | undefined;
   return row || null;
 }
 
@@ -98,7 +107,7 @@ export function updateUserPassword(id: number, passwordHash: string, salt: strin
 export function getAllUsers(): SafeUser[] {
   const db = getDatabase();
   return db.prepare(`
-    SELECT id, username, display_name, mfa_enabled, created_at, updated_at
+    SELECT id, username, display_name, email, mfa_enabled, created_at, updated_at
     FROM users
     ORDER BY id ASC
   `).all() as SafeUser[];
@@ -147,4 +156,46 @@ export function deleteExpiredSessions(): void {
   const db = getDatabase();
   const now = new Date().toISOString();
   db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+}
+
+export interface ResetTokenRow {
+  token: string;
+  user_id: number;
+  expires_at: string;
+  used: number;
+  created_at: string;
+}
+
+export function createResetToken(userId: number, token: string, expiresAt: string): ResetTokenRow {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(userId);
+  db.prepare(`
+    INSERT INTO password_reset_tokens (token, user_id, expires_at, used, created_at)
+    VALUES (?, ?, ?, 0, ?)
+  `).run(token, userId, expiresAt, now);
+
+  return {
+    token,
+    user_id: userId,
+    expires_at: expiresAt,
+    used: 0,
+    created_at: now
+  };
+}
+
+export function getResetToken(token: string): ResetTokenRow | null {
+  const db = getDatabase();
+  const row = db.prepare('SELECT * FROM password_reset_tokens WHERE token = ?').get(token) as ResetTokenRow | undefined;
+  return row || null;
+}
+
+export function markResetTokenUsed(token: string): void {
+  const db = getDatabase();
+  db.prepare('UPDATE password_reset_tokens SET used = 1 WHERE token = ?').run(token);
+}
+
+export function deleteUserSessions(userId: number): void {
+  const db = getDatabase();
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
 }
