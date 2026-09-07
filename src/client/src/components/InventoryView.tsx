@@ -11,7 +11,8 @@ import {
   FolderTree, 
   Clock, 
   AlertTriangle,
-  X
+  X,
+  Receipt
 } from 'lucide-react';
 import { PantryItem, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
@@ -26,6 +27,7 @@ interface InventoryViewProps {
   onDeleteItem: (id: number) => void;
   onCookWithItem: (item?: PantryItem) => void;
   onOpenAddModal: () => void;
+  onOpenReceiptScanner?: () => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
 }
 
@@ -37,6 +39,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onDeleteItem,
   onCookWithItem,
   onOpenAddModal,
+  onOpenReceiptScanner,
   onLogWasteOrConsumption
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -145,13 +148,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={onOpenAddModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add / Scan Item</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenReceiptScanner && (
+            <button
+              type="button"
+              onClick={onOpenReceiptScanner}
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-medium text-sm shadow-xs transition-all shrink-0"
+            >
+              <Receipt className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Scan Receipt</span>
+            </button>
+          )}
+
+          <button
+            onClick={onOpenAddModal}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add / Scan Item</span>
+          </button>
+        </div>
       </div>
 
       {/* Dedicated Categories Showcase Section */}

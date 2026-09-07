@@ -5,6 +5,7 @@ import { InventoryView } from './components/InventoryView.js';
 import { ShoppingListView } from './components/ShoppingListView.js';
 import { ItemFormModal } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
+import { ReceiptScannerModal } from './components/ReceiptScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { SettingsView } from './components/SettingsView.js';
 import { WasteLogModal } from './components/WasteLogModal.js';
@@ -23,6 +24,7 @@ import {
   fetchItems,
   fetchSettings,
   createItem,
+  createItemsBatch,
   updateItem,
   deleteItem,
   lookupBarcode,
@@ -64,6 +66,7 @@ function MainApp() {
   // Modals
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isReceiptScannerOpen, setIsReceiptScannerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PantryItem | null>(null);
 
   // Preselected ingredient for recipes
@@ -219,6 +222,17 @@ function MainApp() {
       setEditingItem(null);
     } catch (err) {
       console.error('Failed to save item:', err);
+      throw err;
+    }
+  };
+
+  // Batch save items from receipt scanner
+  const handleSaveReceiptItems = async (batchItems: CreateItemInput[]) => {
+    try {
+      const created = await createItemsBatch(batchItems as any);
+      setItems(prev => [...created, ...prev]);
+    } catch (err) {
+      console.error('Failed to save receipt items:', err);
       throw err;
     }
   };
@@ -417,6 +431,7 @@ function MainApp() {
               setEditingItem(null);
               setIsItemModalOpen(true);
             }}
+            onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
             onLogWasteOrConsumption={handleOpenWasteModal}
             onEditWasteLog={handleOpenEditWasteLog}
             onDeleteWasteLog={handleDeleteWasteLog}
@@ -435,6 +450,7 @@ function MainApp() {
               setEditingItem(null);
               setIsItemModalOpen(true);
             }}
+            onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
             onLogWasteOrConsumption={handleOpenWasteModal}
           />
         )}
@@ -484,6 +500,10 @@ function MainApp() {
           setIsItemModalOpen(false);
           setIsScannerOpen(true);
         }}
+        onOpenReceiptScanner={() => {
+          setIsItemModalOpen(false);
+          setIsReceiptScannerOpen(true);
+        }}
       />
 
       {/* Barcode Scanner Modal */}
@@ -492,6 +512,13 @@ function MainApp() {
         onClose={() => setIsScannerOpen(false)}
         onBarcodeDetected={handleBarcodeScanned}
         onProductIdentified={handleProductIdentified}
+      />
+
+      {/* Receipt Scanner Modal */}
+      <ReceiptScannerModal
+        isOpen={isReceiptScannerOpen}
+        onClose={() => setIsReceiptScannerOpen(false)}
+        onSaveBatch={handleSaveReceiptItems}
       />
 
       {/* Food Waste & Consumption Modal */}

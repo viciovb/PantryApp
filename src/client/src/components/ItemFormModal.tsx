@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2 } from 'lucide-react';
+import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2, Receipt } from 'lucide-react';
 import { PantryItem, CreateItemInput, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
 import { CameraCaptureModal } from './CameraCaptureModal.js';
@@ -11,7 +11,9 @@ interface ItemFormModalProps {
   onClose: () => void;
   onSave: (data: CreateItemInput) => Promise<void> | void;
   onOpenScanner?: () => void;
+  onOpenReceiptScanner?: () => void;
 }
+
 
 function inferLocationFromCategory(cat: string): string {
   const c = cat.toLowerCase();
@@ -49,7 +51,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   item,
   onClose,
   onSave,
-  onOpenScanner
+  onOpenScanner,
+  onOpenReceiptScanner
 }) => {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [name, setName] = useState('');
@@ -339,7 +342,20 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                     <span>Scan Barcode Camera</span>
                   </button>
                 )}
+
+                {/* Receipt scanner button */}
+                {onOpenReceiptScanner && (
+                  <button
+                    type="button"
+                    onClick={onOpenReceiptScanner}
+                    className="w-full sm:col-span-2 px-3.5 py-2.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-[0.98] text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs sm:text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all"
+                  >
+                    <Receipt className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>🧾 Scan Supermarket Receipt (Multi-Item)</span>
+                  </button>
+                )}
               </div>
+
 
             {/* Manual Barcode input row */}
             <div>

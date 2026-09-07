@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown } from 'lucide-react';
+import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown, Receipt } from 'lucide-react';
 import { PantryItem, STANDARD_LOCATIONS, WasteStats } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
 import { WasteStatsWidget } from './WasteStatsWidget.js';
@@ -15,6 +15,7 @@ interface DashboardProps {
   onDeleteItem: (id: number) => void;
   onCookWithItem: (item?: PantryItem) => void;
   onOpenAddModal: () => void;
+  onOpenReceiptScanner?: () => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
   onEditWasteLog?: (log: WasteLog) => void;
   onDeleteWasteLog?: (id: number) => void;
@@ -29,6 +30,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onDeleteItem,
   onCookWithItem,
   onOpenAddModal,
+  onOpenReceiptScanner,
   onLogWasteOrConsumption,
   onEditWasteLog,
   onDeleteWasteLog
@@ -261,6 +263,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
               )}
             </button>
 
+            {onOpenReceiptScanner && (
+              <button
+                type="button"
+                onClick={onOpenReceiptScanner}
+                className="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
+                title="Scan Supermarket Receipt"
+              >
+                <Receipt className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span className="hidden sm:inline">Scan Receipt</span>
+              </button>
+            )}
+
             <button
               onClick={onOpenAddModal}
               className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors shrink-0"
@@ -268,6 +282,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Item</span>
             </button>
+
           </div>
         </div>
 
