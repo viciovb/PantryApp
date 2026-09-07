@@ -132,4 +132,10 @@ describe('Database Layer', () => {
     expect(all.default_low_stock_threshold).toBe('2.5');
     expect(all.gemini_api_key).toBe('test_key_123');
   });
+
+  it('enforces foreign keys pragma in sqlite connection', () => {
+    const db = getDatabase();
+    const result = db.prepare('PRAGMA foreign_keys;').get() as { foreign_keys: number };
+    expect(result.foreign_keys).toBe(1);
+  });
 });

@@ -15,7 +15,30 @@ import { requireAuth } from './middleware/auth.js';
 export function createApp(): Express {
   const app = express();
 
-  app.use(cors());
+  const allowedOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
+    : null;
+
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (!origin || !allowedOrigins) return callback(null, true);
+      if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true
+  }));
+
+  // Standard security headers
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-XSS-Protection', '0');
+    next();
+  });
+
   app.use(express.json({ limit: '10mb' }));
 
   // Auth routes (public / self-authenticating)

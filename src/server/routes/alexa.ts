@@ -45,10 +45,10 @@ alexaRouter.post('/shopping-list', authenticateAlexa, (req: Request, res: Respon
     return;
   }
 
-  const cleanName = rawName.trim();
+  const cleanName = rawName.trim().slice(0, 255);
   const category = inferCategory(cleanName);
   const quantity = typeof req.body.quantity === 'number' && req.body.quantity > 0 ? req.body.quantity : 1;
-  const unit = typeof req.body.unit === 'string' && req.body.unit.trim() ? req.body.unit.trim() : 'pz';
+  const unit = typeof req.body.unit === 'string' && req.body.unit.trim() ? req.body.unit.trim().slice(0, 50) : 'pz';
 
   const newItem = createShoppingItem({
     name: cleanName,

@@ -41,42 +41,55 @@ backupRouter.post('/import', requireAdmin, (req: AuthenticatedRequest, res: Resp
 
   const db = getDatabase();
 
-  if (mode === 'replace') {
-    db.exec('DELETE FROM items');
-  }
+  try {
+    db.exec('BEGIN TRANSACTION');
 
-  let restoredCount = 0;
-  for (const item of backup.items) {
-    if (item && item.name) {
-      createItem({
-        barcode: item.barcode || null,
-        name: item.name,
-        brand: item.brand || null,
-        category: item.category || null,
-        image_url: item.image_url || null,
-        quantity: item.quantity !== undefined ? parseFloat(item.quantity) : 1,
-        unit: item.unit || 'pcs',
-        expiry_date: item.expiry_date || null,
-        low_stock_threshold: item.low_stock_threshold !== undefined && item.low_stock_threshold !== null
-          ? parseFloat(item.low_stock_threshold)
-          : null,
-        notes: item.notes || null
-      });
-      restoredCount++;
+    if (mode === 'replace') {
+      db.exec('DELETE FROM items');
     }
-  }
 
-  if (backup.settings && typeof backup.settings === 'object') {
-    for (const [key, value] of Object.entries(backup.settings)) {
-      if (typeof key === 'string' && value !== undefined && value !== null) {
-        setSetting(key, String(value));
+    let restoredCount = 0;
+    for (const item of backup.items) {
+      if (item && item.name) {
+        createItem({
+          barcode: item.barcode || null,
+          name: item.name,
+          brand: item.brand || null,
+          category: item.category || null,
+          image_url: item.image_url || null,
+          quantity: item.quantity !== undefined ? parseFloat(item.quantity) : 1,
+          unit: item.unit || 'pcs',
+          expiry_date: item.expiry_date || null,
+          low_stock_threshold: item.low_stock_threshold !== undefined && item.low_stock_threshold !== null
+            ? parseFloat(item.low_stock_threshold)
+            : null,
+          notes: item.notes || null
+        });
+        restoredCount++;
       }
     }
-  }
 
-  res.json({
-    success: true,
-    restored_items: restoredCount,
-    mode
-  });
+    if (backup.settings && typeof backup.settings === 'object') {
+      for (const [key, value] of Object.entries(backup.settings)) {
+        if (typeof key === 'string' && value !== undefined && value !== null) {
+          setSetting(key, String(value));
+        }
+      }
+    }
+
+    db.exec('COMMIT');
+
+    res.json({
+      success: true,
+      restored_items: restoredCount,
+      mode
+    });
+  } catch (err: any) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore rollback failure if transaction wasn't active
+    }
+    res.status(500).json({ error: `Failed to restore backup: ${err.message || 'database error'}` });
+  }
 });

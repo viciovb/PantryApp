@@ -145,4 +145,20 @@ describe('REST API Endpoints', () => {
     expect(checkRes.body.length).toBe(1);
     expect(checkRes.body[0].name).toBe('Apples');
   });
+
+  it('truncates excessively long strings when creating or updating items', async () => {
+    const hugeName = 'A'.repeat(300);
+    const hugeNotes = 'B'.repeat(2500);
+
+    const postRes = await request(app)
+      .post('/api/items')
+      .send({
+        name: hugeName,
+        notes: hugeNotes
+      });
+
+    expect(postRes.status).toBe(201);
+    expect(postRes.body.name.length).toBe(255);
+    expect(postRes.body.notes.length).toBe(2000);
+  });
 });

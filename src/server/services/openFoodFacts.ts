@@ -69,6 +69,7 @@ async function queryOpenFoodFacts(barcode: string): Promise<ProductLookupResult 
   try {
     const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`;
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
       headers: {
         'User-Agent': 'PantryHubUK/1.0 (HomeLab; https://github.com/vicio/pantry-app)'
       }
@@ -108,6 +109,7 @@ async function queryOpenProductsFacts(barcode: string): Promise<ProductLookupRes
   try {
     const url = `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`;
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
       headers: {
         'User-Agent': 'PantryHubUK/1.0 (HomeLab; https://github.com/vicio/pantry-app)'
       }
@@ -147,6 +149,7 @@ async function queryUpcItemDb(barcode: string): Promise<ProductLookupResult | nu
   try {
     const url = `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(barcode)}`;
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
       headers: {
         'User-Agent': 'PantryHubUK/1.0'
       }

@@ -57,13 +57,23 @@ shoppingListRouter.post('/', (req: Request, res: Response) => {
     return;
   }
 
+  const cleanName = name.trim().slice(0, 255);
+  const cleanCategory = (category && typeof category === 'string' && category.trim())
+    ? category.trim().slice(0, 100)
+    : inferCategory(cleanName);
+  const cleanLocation = (location && typeof location === 'string' && location.trim())
+    ? location.trim().slice(0, 100)
+    : 'Dispensa';
+  const cleanUnit = unit ? String(unit).trim().slice(0, 50) : 'pcs';
+  const cleanNotes = notes ? String(notes).trim().slice(0, 1000) : null;
+
   const item = createShoppingItem({
-    name: name.trim(),
+    name: cleanName,
     quantity: typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1,
-    unit: unit || 'pcs',
-    category: (category && typeof category === 'string' && category.trim()) ? category.trim() : inferCategory(name.trim()),
-    location: (location && typeof location === 'string' && location.trim()) ? location.trim() : 'Dispensa',
-    notes: notes || null,
+    unit: cleanUnit,
+    category: cleanCategory,
+    location: cleanLocation,
+    notes: cleanNotes,
     is_checked: Boolean(is_checked)
   });
 
@@ -81,12 +91,12 @@ shoppingListRouter.put('/:id', (req: Request, res: Response) => {
   const { name, quantity, unit, category, location, notes, is_checked } = req.body;
 
   const updated = updateShoppingItem(id, {
-    ...(name !== undefined ? { name: name.trim() } : {}),
+    ...(name !== undefined ? { name: String(name).trim().slice(0, 255) } : {}),
     ...(quantity !== undefined ? { quantity: parseFloat(quantity) } : {}),
-    ...(unit !== undefined ? { unit } : {}),
-    ...(category !== undefined ? { category } : {}),
-    ...(location !== undefined ? { location } : {}),
-    ...(notes !== undefined ? { notes } : {}),
+    ...(unit !== undefined ? { unit: unit ? String(unit).trim().slice(0, 50) : 'pcs' } : {}),
+    ...(category !== undefined ? { category: category ? String(category).trim().slice(0, 100) : null } : {}),
+    ...(location !== undefined ? { location: location ? String(location).trim().slice(0, 100) : 'Dispensa' } : {}),
+    ...(notes !== undefined ? { notes: notes ? String(notes).trim().slice(0, 1000) : null } : {}),
     ...(is_checked !== undefined ? { is_checked: Boolean(is_checked) } : {})
   });
 

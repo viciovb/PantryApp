@@ -35,6 +35,7 @@ export async function sendTelegramMessage(
   try {
     const res = await fetch(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: {
         'Content-Type': 'application/json'
       },
@@ -85,6 +86,7 @@ export async function sendTelegramMessageWithKeyboard(
 
     const res = await fetch(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
@@ -126,6 +128,7 @@ export async function editTelegramMessageText(
 
     const res = await fetch(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
@@ -151,6 +154,7 @@ export async function answerTelegramCallbackQuery(
   try {
     const res = await fetch(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         callback_query_id: callbackQueryId,

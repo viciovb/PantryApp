@@ -37,6 +37,10 @@ import {
   toSafeUser,
   AuthenticatedRequest
 } from '../middleware/auth.js';
+import {
+  authRateLimiter,
+  forgotPasswordRateLimiter
+} from '../middleware/rateLimit.js';
 
 export const authRouter = Router();
 
@@ -141,7 +145,7 @@ authRouter.post('/setup-initial', async (req, res) => {
 });
 
 // Login (supports username or email)
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', authRateLimiter, async (req, res) => {
   try {
     cleanupChallenges();
     const { username, password } = req.body || {};
@@ -195,7 +199,7 @@ authRouter.post('/login', async (req, res) => {
 });
 
 // Verify MFA challenge during login
-authRouter.post('/verify-mfa', (req, res) => {
+authRouter.post('/verify-mfa', authRateLimiter, (req, res) => {
   try {
     cleanupChallenges();
     const { challengeToken, code } = req.body || {};
@@ -247,7 +251,7 @@ authRouter.post('/logout', (req, res) => {
 });
 
 // Forgot password request
-authRouter.post('/forgot-password', async (req, res) => {
+authRouter.post('/forgot-password', forgotPasswordRateLimiter, async (req, res) => {
   try {
     const { email } = req.body || {};
     if (!email || typeof email !== 'string') {
@@ -318,7 +322,7 @@ authRouter.get('/verify-reset-token', (req, res) => {
 });
 
 // Reset password with valid token
-authRouter.post('/reset-password', async (req, res) => {
+authRouter.post('/reset-password', authRateLimiter, async (req, res) => {
   try {
     const { token, newPassword, mfaCode } = req.body || {};
     if (!token || !newPassword) {

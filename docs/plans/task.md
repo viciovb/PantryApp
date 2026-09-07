@@ -33,3 +33,4 @@
 | Task 31: Mobile Topbar Overflow & PWA Cache Busting | Done | Compact Add button on mobile, sign out in navbar and settings, no-cache headers for index/sw, sw v4 cache busting |
 | Task 32: Dashboard Layout Reorder & SMTP Settings UI | Done | Moved Inventory above Food Waste widget in Dashboard, added dedicated Email & SMTP configuration and test email in Settings |
 | Task 33: User Roles & Permissions (Admin vs Member) | Done | Role-based permissions, delete user, requireAdmin middleware, restricted SettingsView for non-admins |
+| Task 34: Security & Reliability Hardening (High & Medium Priority) | Done | Rate limiting on auth, graceful shutdown, backup transactions, security headers, SQLite foreign keys, HTTP/SMTP timeouts |

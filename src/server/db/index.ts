@@ -29,6 +29,11 @@ export function getDatabase(dbPath?: string): DatabaseSync {
   }
 
   const db = new DatabaseSync(resolvedPath);
+  try {
+    db.exec('PRAGMA foreign_keys = ON;');
+  } catch {
+    // ignore
+  }
   if (resolvedPath !== ':memory:') {
     try {
       db.exec('PRAGMA journal_mode = WAL;');
