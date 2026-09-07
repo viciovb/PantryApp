@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import {
   createItem,
+  createItemsBatch,
   getItems,
   getItemById,
   updateItem,
@@ -50,6 +51,52 @@ itemsRouter.get('/:id', (req: Request, res: Response) => {
   }
 
   res.json(item);
+});
+
+// POST /api/items/batch
+itemsRouter.post('/batch', (req: Request, res: Response) => {
+  const { items } = req.body || {};
+  if (!items || !Array.isArray(items) || items.length === 0) {
+    res.status(400).json({ error: 'Items array is required and must not be empty' });
+    return;
+  }
+
+  const cleanedItems = items.map((raw: any) => {
+    const cleanName = typeof raw.name === 'string' ? raw.name.trim().slice(0, 255) : '';
+    const cleanCategory = (raw.category && typeof raw.category === 'string' && raw.category.trim())
+      ? raw.category.trim().slice(0, 100)
+      : (cleanName ? inferCategory(cleanName) : 'Other');
+    const cleanLocation = (raw.location && typeof raw.location === 'string' && raw.location.trim())
+      ? raw.location.trim().slice(0, 100)
+      : 'Dispensa';
+    return {
+      name: cleanName,
+      barcode: raw.barcode ? String(raw.barcode).trim().slice(0, 100) : null,
+      brand: raw.brand ? String(raw.brand).trim().slice(0, 100) : null,
+      category: cleanCategory,
+      location: cleanLocation,
+      image_url: raw.image_url ? String(raw.image_url).trim().slice(0, 2048) : null,
+      quantity: typeof raw.quantity === 'number' ? raw.quantity : parseFloat(raw.quantity) || 1,
+      unit: raw.unit ? String(raw.unit).trim().slice(0, 50) : 'pcs',
+      expiry_date: raw.expiry_date || null,
+      low_stock_threshold: raw.low_stock_threshold !== undefined && raw.low_stock_threshold !== null && raw.low_stock_threshold !== ''
+        ? parseFloat(raw.low_stock_threshold)
+        : null,
+      notes: raw.notes ? String(raw.notes).trim().slice(0, 2000) : null
+    };
+  }).filter((i: any) => Boolean(i.name));
+
+  if (cleanedItems.length === 0) {
+    res.status(400).json({ error: 'Items array must contain at least one valid item with a name' });
+    return;
+  }
+
+  const inserted = createItemsBatch(cleanedItems);
+  res.status(201).json({
+    success: true,
+    count: inserted.length,
+    items: inserted
+  });
 });
 
 // POST /api/items
