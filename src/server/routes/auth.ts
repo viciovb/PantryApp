@@ -3,13 +3,19 @@ import { randomBytes } from 'node:crypto';
 import {
   getUserCount,
   getUserByUsername,
+  getUserByEmail,
   getUserById,
   createUser,
   getAllUsers,
   updateUserMfa,
+  updateUserPassword,
   createSession,
   getSession,
-  deleteSession
+  deleteSession,
+  createResetToken,
+  getResetToken,
+  markResetTokenUsed,
+  deleteUserSessions
 } from '../db/users.js';
 import {
   generateSalt,
@@ -20,6 +26,9 @@ import {
   generateQrCodeDataUrl,
   verifyTotpCode
 } from '../services/crypto.js';
+import {
+  sendPasswordResetEmail
+} from '../services/emailService.js';
 import {
   requireAuth,
   extractSessionToken,
@@ -62,6 +71,7 @@ authRouter.get('/status', (req, res) => {
           id: session.user_id,
           username: session.username,
           displayName: session.display_name,
+          email: (session as any).email || null,
           mfaEnabled: session.mfa_enabled === 1
         }
       });
@@ -80,13 +90,13 @@ authRouter.get('/status', (req, res) => {
 authRouter.post('/setup-initial', async (req, res) => {
   try {
     if (getUserCount() > 0) {
-      res.status(400).json({ error: 'Setup già completato' });
+      res.status(400).json({ error: 'Setup already completed' });
       return;
     }
 
     const { primaryUser, secondaryUser } = req.body || {};
     if (!primaryUser || !primaryUser.username || !primaryUser.password) {
-      res.status(400).json({ error: 'Credenziali utente principale richieste' });
+      res.status(400).json({ error: 'Primary user credentials required' });
       return;
     }
 
@@ -95,6 +105,7 @@ authRouter.post('/setup-initial', async (req, res) => {
     const createdPrimary = createUser({
       username: primaryUser.username.trim(),
       displayName: (primaryUser.displayName || primaryUser.username).trim(),
+      email: primaryUser.email ? primaryUser.email.trim() : null,
       passwordHash: primaryHash,
       salt: primarySalt
     });
@@ -105,6 +116,7 @@ authRouter.post('/setup-initial', async (req, res) => {
       createUser({
         username: secondaryUser.username.trim(),
         displayName: (secondaryUser.displayName || secondaryUser.username).trim(),
+        email: secondaryUser.email ? secondaryUser.email.trim() : null,
         passwordHash: secHash,
         salt: secSalt
       });
@@ -119,29 +131,34 @@ authRouter.post('/setup-initial', async (req, res) => {
       user: toSafeUser(createdPrimary)
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore durante la configurazione iniziale' });
+    res.status(500).json({ error: err.message || 'Error during initial setup' });
   }
 });
 
-// Login
+// Login (supports username or email)
 authRouter.post('/login', async (req, res) => {
   try {
     cleanupChallenges();
     const { username, password } = req.body || {};
     if (!username || !password) {
-      res.status(400).json({ error: 'Nome utente e password richiesti' });
+      res.status(400).json({ error: 'Username and password required' });
       return;
     }
 
-    const user = getUserByUsername(username.trim());
+    const identifier = username.trim();
+    let user = getUserByUsername(identifier);
     if (!user) {
-      res.status(401).json({ error: 'Credenziali non valide' });
+      user = getUserByEmail(identifier);
+    }
+
+    if (!user) {
+      res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
 
     const isValid = await verifyPassword(password, user.password_hash, user.salt);
     if (!isValid) {
-      res.status(401).json({ error: 'Credenziali non valide' });
+      res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
 
@@ -168,7 +185,7 @@ authRouter.post('/login', async (req, res) => {
       user: toSafeUser(user)
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore durante il login' });
+    res.status(500).json({ error: err.message || 'Error during login' });
   }
 });
 
@@ -178,26 +195,26 @@ authRouter.post('/verify-mfa', (req, res) => {
     cleanupChallenges();
     const { challengeToken, code } = req.body || {};
     if (!challengeToken || !code) {
-      res.status(400).json({ error: 'Challenge token e codice richiesti' });
+      res.status(400).json({ error: 'Challenge token and code required' });
       return;
     }
 
     const challenge = mfaChallenges.get(challengeToken);
     if (!challenge || challenge.expiresAt < Date.now()) {
       if (challenge) mfaChallenges.delete(challengeToken);
-      res.status(401).json({ error: 'Richiesta di verifica scaduta o non valida' });
+      res.status(401).json({ error: 'Verification request expired or invalid' });
       return;
     }
 
     const user = getUserById(challenge.userId);
     if (!user || !user.mfa_secret) {
-      res.status(401).json({ error: 'Configurazione MFA non valida' });
+      res.status(401).json({ error: 'Invalid MFA configuration' });
       return;
     }
 
     const isValid = verifyTotpCode(code.trim(), user.mfa_secret);
     if (!isValid) {
-      res.status(401).json({ error: 'Codice di verifica non valido' });
+      res.status(401).json({ error: 'Invalid verification code' });
       return;
     }
 
@@ -211,7 +228,7 @@ authRouter.post('/verify-mfa', (req, res) => {
       user: toSafeUser(user)
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore durante la verifica MFA' });
+    res.status(500).json({ error: err.message || 'Error during MFA verification' });
   }
 });
 
@@ -222,6 +239,130 @@ authRouter.post('/logout', (req, res) => {
     deleteSession(token);
   }
   res.json({ success: true });
+});
+
+// Forgot password request
+authRouter.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body || {};
+    if (!email || typeof email !== 'string') {
+      res.status(400).json({ error: 'Email is required' });
+      return;
+    }
+
+    const user = getUserByEmail(email.trim());
+    if (user && user.email) {
+      const token = randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      createResetToken(user.id, token, expiresAt);
+
+      const host = req.get('x-forwarded-host') || req.get('host') || 'localhost:3000';
+      const protocol = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
+      const resetUrl = `${protocol}://${host}/?reset_token=${token}`;
+
+      try {
+        await sendPasswordResetEmail({
+          to: user.email,
+          username: user.display_name || user.username,
+          resetUrl
+        });
+      } catch (err) {
+        console.error('Failed to send password reset email:', err);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'If an account matches this email, a reset link has been sent.'
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Error processing password reset request' });
+  }
+});
+
+// Verify reset token validity
+authRouter.get('/verify-reset-token', (req, res) => {
+  try {
+    const token = req.query.token as string;
+    if (!token) {
+      res.status(400).json({ valid: false, error: 'Reset token is required' });
+      return;
+    }
+
+    const resetTokenRow = getResetToken(token.trim());
+    if (!resetTokenRow || resetTokenRow.used === 1 || new Date(resetTokenRow.expires_at) <= new Date()) {
+      res.status(400).json({ valid: false, error: 'Reset token is invalid or expired' });
+      return;
+    }
+
+    const user = getUserById(resetTokenRow.user_id);
+    if (!user) {
+      res.status(400).json({ valid: false, error: 'User not found' });
+      return;
+    }
+
+    res.json({
+      valid: true,
+      username: user.username,
+      email: user.email,
+      mfaRequired: user.mfa_enabled === 1
+    });
+  } catch (err: any) {
+    res.status(500).json({ valid: false, error: err.message || 'Error verifying reset token' });
+  }
+});
+
+// Reset password with valid token
+authRouter.post('/reset-password', async (req, res) => {
+  try {
+    const { token, newPassword, mfaCode } = req.body || {};
+    if (!token || !newPassword) {
+      res.status(400).json({ error: 'Token and new password are required' });
+      return;
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      res.status(400).json({ error: 'Password must be at least 8 characters long' });
+      return;
+    }
+
+    const resetTokenRow = getResetToken(token.trim());
+    if (!resetTokenRow || resetTokenRow.used === 1 || new Date(resetTokenRow.expires_at) <= new Date()) {
+      res.status(400).json({ error: 'Reset token is invalid or expired' });
+      return;
+    }
+
+    const user = getUserById(resetTokenRow.user_id);
+    if (!user) {
+      res.status(400).json({ error: 'User not found' });
+      return;
+    }
+
+    if (user.mfa_enabled === 1) {
+      if (!mfaCode) {
+        res.status(400).json({ error: 'MFA verification code is required', mfaRequired: true });
+        return;
+      }
+      if (!user.mfa_secret || !verifyTotpCode(mfaCode.trim(), user.mfa_secret)) {
+        res.status(401).json({ error: 'Invalid MFA verification code' });
+        return;
+      }
+    }
+
+    const salt = generateSalt();
+    const hash = await hashPassword(newPassword, salt);
+    updateUserPassword(user.id, hash, salt);
+
+    markResetTokenUsed(token.trim());
+    deleteUserSessions(user.id);
+
+    res.json({
+      success: true,
+      message: 'Password reset successfully. You can now log in with your new password.'
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Error resetting password' });
+  }
 });
 
 // Get MFA Setup details (QR code + secret)
@@ -238,7 +379,7 @@ authRouter.get('/mfa/setup', requireAuth, async (req: AuthenticatedRequest, res)
       otpauthUrl
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore configurazione MFA' });
+    res.status(500).json({ error: err.message || 'Error configuring MFA' });
   }
 });
 
@@ -248,20 +389,20 @@ authRouter.post('/mfa/enable', requireAuth, (req: AuthenticatedRequest, res) => 
     const user = req.user!;
     const { secret, code } = req.body || {};
     if (!secret || !code) {
-      res.status(400).json({ error: 'Secret e codice TOTP richiesti' });
+      res.status(400).json({ error: 'Secret and TOTP code required' });
       return;
     }
 
     const isValid = verifyTotpCode(code.trim(), secret.trim());
     if (!isValid) {
-      res.status(400).json({ error: 'Codice non valido per il secret fornito' });
+      res.status(400).json({ error: 'Invalid verification code for the provided secret' });
       return;
     }
 
     updateUserMfa(user.id, secret.trim(), true);
     res.json({ success: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore abilitazione MFA' });
+    res.status(500).json({ error: err.message || 'Error enabling MFA' });
   }
 });
 
@@ -271,26 +412,26 @@ authRouter.post('/mfa/disable', requireAuth, async (req: AuthenticatedRequest, r
     const user = req.user!;
     const { password } = req.body || {};
     if (!password) {
-      res.status(400).json({ error: 'Password richiesta per disabilitare MFA' });
+      res.status(400).json({ error: 'Password required to disable MFA' });
       return;
     }
 
     const dbUser = getUserById(user.id);
     if (!dbUser) {
-      res.status(401).json({ error: 'Utente non trovato' });
+      res.status(401).json({ error: 'User not found' });
       return;
     }
 
     const isValid = await verifyPassword(password, dbUser.password_hash, dbUser.salt);
     if (!isValid) {
-      res.status(401).json({ error: 'Password errata' });
+      res.status(401).json({ error: 'Incorrect password' });
       return;
     }
 
     updateUserMfa(user.id, null, false);
     res.json({ success: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore disabilitazione MFA' });
+    res.status(500).json({ error: err.message || 'Error disabling MFA' });
   }
 });
 
@@ -303,14 +444,19 @@ authRouter.get('/users', requireAuth, (_req, res) => {
 // Add spouse / new user
 authRouter.post('/users', requireAuth, async (req, res) => {
   try {
-    const { username, displayName, password } = req.body || {};
+    const { username, displayName, email, password } = req.body || {};
     if (!username || !password) {
-      res.status(400).json({ error: 'Nome utente e password richiesti' });
+      res.status(400).json({ error: 'Username and password required' });
       return;
     }
 
     if (getUserByUsername(username.trim())) {
-      res.status(400).json({ error: 'Nome utente già esistente' });
+      res.status(400).json({ error: 'Username already exists' });
+      return;
+    }
+
+    if (email && getUserByEmail(email.trim())) {
+      res.status(400).json({ error: 'Email already in use' });
       return;
     }
 
@@ -319,6 +465,7 @@ authRouter.post('/users', requireAuth, async (req, res) => {
     const newUser = createUser({
       username: username.trim(),
       displayName: (displayName || username).trim(),
+      email: email ? email.trim() : null,
       passwordHash: hash,
       salt
     });
@@ -328,6 +475,6 @@ authRouter.post('/users', requireAuth, async (req, res) => {
       user: toSafeUser(newUser)
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Errore creazione utente' });
+    res.status(500).json({ error: err.message || 'Error creating user' });
   }
 });

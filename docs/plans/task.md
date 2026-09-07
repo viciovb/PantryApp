@@ -24,3 +24,9 @@
 | Task 22: Debug Blank Page Outside Tailscale | Done | Diagnosed 502/down server on pantryapp machine + updated SW to network-first & added ErrorBoundary |
 | Task 23: Fix Build Types & Diagnose 502 on pantryapp | Done | Added ambient qrcode.d.ts & build types to dependencies; verified server startup |
 | Task 24: Fix Mobile Modal Scrolling & Button Visibility | Done | Fixed flex overflow top clipping bug on mobile viewports; sticky headers/footers, scrollable body, auto-scroll top |
+| Task 25: Database Schema & Migration for Email and Reset Tokens | Done | Added email to users, password_reset_tokens table, and auto-migration |
+| Task 26: Nodemailer Integration & Email Service | Done | SMTP service with Gmail support, test email endpoint |
+| Task 27: Password Reset API Endpoints | Done | forgot-password, verify-reset-token, and reset-password routes with MFA check |
+| Task 28: Full English Localization of Auth & Error UI | In Progress | Localize AuthView, ErrorBoundary, and Settings to 100% English |
+| Task 29: Frontend Forgot Password & Reset Password Flow | Pending | Forgot password and magic link reset views with optional MFA verification |
+| Task 30: Full Verification & Remote Deployment Readiness | Pending | Test suite, production build, and remote git push |

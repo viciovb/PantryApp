@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../src/server/app.js';
 import { getDatabase, closeDatabase } from '../../src/server/db/index.js';
@@ -169,5 +169,203 @@ describe('Auth Routes & Route Protection', () => {
       .set('x-api-key', alexaKey)
       .send({ item: 'pane' });
     expect(alexaRes.status).toBe(200);
+  });
+
+  it('handles forgot password, token verification, and reset flow', async () => {
+    // 1. Initial setup with emails
+    await request(app)
+      .post('/api/auth/setup-initial')
+      .send({
+        primaryUser: {
+          username: 'vicio',
+          displayName: 'Vincenzo',
+          email: 'viciovb@gmail.com',
+          password: 'OldPassword123!'
+        },
+        secondaryUser: {
+          username: 'alessia',
+          displayName: 'Alessia',
+          email: 'alecip88@gmail.com',
+          password: 'WifePassword456!'
+        }
+      });
+
+    // Mock nodemailer sendMail
+    const nodemailer = (await import('nodemailer')).default;
+    const sendMailSpy = vi.fn().mockResolvedValue({ messageId: 'reset-email-123' });
+    vi.spyOn(nodemailer, 'createTransport').mockReturnValue({
+      sendMail: sendMailSpy
+    } as any);
+
+    // 2. Request forgot password with invalid/non-existent email (should still return 200 without sending)
+    const unknownRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'unknown@example.com' });
+    expect(unknownRes.status).toBe(200);
+    expect(unknownRes.body.success).toBe(true);
+    expect(sendMailSpy).not.toHaveBeenCalled();
+
+    // 3. Request forgot password with valid email
+    const forgotRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'viciovb@gmail.com' });
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.success).toBe(true);
+    expect(sendMailSpy).toHaveBeenCalledTimes(1);
+
+    const emailCall = sendMailSpy.mock.calls[0][0];
+    expect(emailCall.to).toBe('viciovb@gmail.com');
+    expect(emailCall.html).toContain('reset_token=');
+
+    // Extract token from reset link
+    const match = emailCall.html.match(/reset_token=([a-f0-9]+)/);
+    expect(match).not.toBeNull();
+    const token = match![1];
+
+    // 4. Verify valid reset token
+    const verifyRes = await request(app)
+      .get(`/api/auth/verify-reset-token?token=${token}`);
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.valid).toBe(true);
+    expect(verifyRes.body.username).toBe('vicio');
+    expect(verifyRes.body.email).toBe('viciovb@gmail.com');
+    expect(verifyRes.body.mfaRequired).toBe(false);
+
+    // 5. Verify invalid token
+    const invalidVerify = await request(app)
+      .get('/api/auth/verify-reset-token?token=badtoken123');
+    expect(invalidVerify.status).toBe(400);
+    expect(invalidVerify.body.valid).toBe(false);
+
+    // 6. Reset password
+    const resetRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({
+        token,
+        newPassword: 'BrandNewPassword789!'
+      });
+    expect(resetRes.status).toBe(200);
+    expect(resetRes.body.success).toBe(true);
+
+    // 7. Reusing same token should fail
+    const reuseVerify = await request(app)
+      .get(`/api/auth/verify-reset-token?token=${token}`);
+    expect(reuseVerify.status).toBe(400);
+
+    const reuseReset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({
+        token,
+        newPassword: 'AnotherPassword!'
+      });
+    expect(reuseReset.status).toBe(400);
+
+    // 8. Old password fails
+    const oldLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'vicio', password: 'OldPassword123!' });
+    expect(oldLogin.status).toBe(401);
+
+    // 9. New password succeeds
+    const newLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'vicio', password: 'BrandNewPassword789!' });
+    expect(newLogin.status).toBe(200);
+    expect(newLogin.body.user.username).toBe('vicio');
+
+    // Also supports logging in with email!
+    const emailLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'viciovb@gmail.com', password: 'BrandNewPassword789!' });
+    expect(emailLogin.status).toBe(200);
+    expect(emailLogin.body.user.username).toBe('vicio');
+  });
+
+  it('enforces MFA check during password reset if MFA is enabled', async () => {
+    // 1. Setup user
+    const setupRes = await request(app)
+      .post('/api/auth/setup-initial')
+      .send({
+        primaryUser: {
+          username: 'vicio',
+          displayName: 'Vincenzo',
+          email: 'viciovb@gmail.com',
+          password: 'InitialPassword123!'
+        }
+      });
+    const sessionToken = setupRes.body.token;
+
+    // 2. Enable MFA
+    const mfaSetup = await request(app)
+      .get('/api/auth/mfa/setup')
+      .set('Authorization', `Bearer ${sessionToken}`);
+    const secret = mfaSetup.body.secret;
+    const { generateTotpCode } = await import('../../src/server/services/crypto.js');
+    const code = generateTotpCode(secret);
+
+    await request(app)
+      .post('/api/auth/mfa/enable')
+      .set('Authorization', `Bearer ${sessionToken}`)
+      .send({ secret, code });
+
+    // Mock nodemailer sendMail
+    const nodemailer = (await import('nodemailer')).default;
+    const sendMailSpy = vi.fn().mockResolvedValue({ messageId: 'mfa-reset-123' });
+    vi.spyOn(nodemailer, 'createTransport').mockReturnValue({
+      sendMail: sendMailSpy
+    } as any);
+
+    // 3. Request reset
+    await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'viciovb@gmail.com' });
+
+    const emailCall = sendMailSpy.mock.calls[0][0];
+    const match = emailCall.html.match(/reset_token=([a-f0-9]+)/);
+    const token = match![1];
+
+    // 4. Verify token indicates mfaRequired: true
+    const verifyRes = await request(app)
+      .get(`/api/auth/verify-reset-token?token=${token}`);
+    expect(verifyRes.body.mfaRequired).toBe(true);
+
+    // 5. Attempt reset without MFA code -> 400
+    const noMfaRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({
+        token,
+        newPassword: 'SuperNewPassword123!'
+      });
+    expect(noMfaRes.status).toBe(400);
+    expect(noMfaRes.body.mfaRequired).toBe(true);
+
+    // 6. Attempt reset with wrong MFA code -> 401
+    const wrongMfaRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({
+        token,
+        newPassword: 'SuperNewPassword123!',
+        mfaCode: '000000'
+      });
+    expect(wrongMfaRes.status).toBe(401);
+
+    // 7. Reset with correct MFA code -> 200
+    const validMfaCode = generateTotpCode(secret);
+    const successReset = await request(app)
+      .post('/api/auth/reset-password')
+      .send({
+        token,
+        newPassword: 'SuperNewPassword123!',
+        mfaCode: validMfaCode
+      });
+    expect(successReset.status).toBe(200);
+    expect(successReset.body.success).toBe(true);
+
+    // 8. Log in with new password -> requires MFA challenge
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'vicio', password: 'SuperNewPassword123!' });
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.mfaRequired).toBe(true);
   });
 });
