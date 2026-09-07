@@ -1,0 +1,150 @@
+import { getDatabase } from './index.js';
+
+export interface UserRow {
+  id: number;
+  username: string;
+  display_name: string;
+  password_hash: string;
+  salt: string;
+  mfa_secret: string | null;
+  mfa_enabled: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type SafeUser = Omit<UserRow, 'password_hash' | 'salt' | 'mfa_secret'>;
+
+export interface SessionRow {
+  token: string;
+  user_id: number;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface SessionWithUser extends SessionRow {
+  username: string;
+  display_name: string;
+  mfa_enabled: number;
+}
+
+export function getUserCount(): number {
+  const db = getDatabase();
+  const row = db.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number };
+  return row ? row.count : 0;
+}
+
+export function createUser(input: {
+  username: string;
+  displayName: string;
+  passwordHash: string;
+  salt: string;
+  mfaSecret?: string | null;
+  mfaEnabled?: boolean;
+}): UserRow {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  const stmt = db.prepare(`
+    INSERT INTO users (username, display_name, password_hash, salt, mfa_secret, mfa_enabled, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const result = stmt.run(
+    input.username.trim().toLowerCase(),
+    input.displayName.trim(),
+    input.passwordHash,
+    input.salt,
+    input.mfaSecret || null,
+    input.mfaEnabled ? 1 : 0,
+    now,
+    now
+  );
+
+  const id = Number(result.lastInsertRowid);
+  return getUserById(id)!;
+}
+
+export function getUserByUsername(username: string): UserRow | null {
+  const db = getDatabase();
+  const row = db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').get(username.trim().toLowerCase()) as UserRow | undefined;
+  return row || null;
+}
+
+export function getUserById(id: number): UserRow | null {
+  const db = getDatabase();
+  const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
+  return row || null;
+}
+
+export function updateUserMfa(id: number, secret: string | null, enabled: boolean): void {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE users
+    SET mfa_secret = ?, mfa_enabled = ?, updated_at = ?
+    WHERE id = ?
+  `).run(secret, enabled ? 1 : 0, now, id);
+}
+
+export function updateUserPassword(id: number, passwordHash: string, salt: string): void {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE users
+    SET password_hash = ?, salt = ?, updated_at = ?
+    WHERE id = ?
+  `).run(passwordHash, salt, now, id);
+}
+
+export function getAllUsers(): SafeUser[] {
+  const db = getDatabase();
+  return db.prepare(`
+    SELECT id, username, display_name, mfa_enabled, created_at, updated_at
+    FROM users
+    ORDER BY id ASC
+  `).all() as SafeUser[];
+}
+
+export function createSession(userId: number, token: string, daysValid: number = 30): SessionRow {
+  const db = getDatabase();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + daysValid * 24 * 60 * 60 * 1000).toISOString();
+  const createdAt = now.toISOString();
+
+  db.prepare(`
+    INSERT INTO sessions (token, user_id, expires_at, created_at)
+    VALUES (?, ?, ?, ?)
+  `).run(token, userId, expiresAt, createdAt);
+
+  return {
+    token,
+    user_id: userId,
+    expires_at: expiresAt,
+    created_at: createdAt
+  };
+}
+
+export function getSession(token: string): SessionWithUser | null {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+
+  const row = db.prepare(`
+    SELECT s.token, s.user_id, s.expires_at, s.created_at,
+           u.username, u.display_name, u.mfa_enabled
+    FROM sessions s
+    JOIN users u ON s.user_id = u.id
+    WHERE s.token = ? AND s.expires_at > ?
+  `).get(token, now) as SessionWithUser | undefined;
+
+  return row || null;
+}
+
+export function deleteSession(token: string): void {
+  const db = getDatabase();
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+}
+
+export function deleteExpiredSessions(): void {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+}
