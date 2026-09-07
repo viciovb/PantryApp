@@ -10,6 +10,15 @@ describe('App Shell & Navigation', () => {
   beforeEach(() => {
     // Mock global fetch for initial data load
     global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/api/auth/status')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            setupNeeded: false,
+            user: { id: 1, username: 'vicio', displayName: 'Vincenzo', mfaEnabled: false }
+          })
+        });
+      }
       if (url.includes('/api/items')) {
         return Promise.resolve({
           ok: true,
@@ -69,6 +78,15 @@ describe('App Shell & Navigation', () => {
   it('opens add modal, enters item and saves it via POST', async () => {
     let postBody: any = null;
     global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      if (url.includes('/api/auth/status')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            setupNeeded: false,
+            user: { id: 1, username: 'vicio', displayName: 'Vincenzo', mfaEnabled: false }
+          })
+        });
+      }
       if (opts?.method === 'POST' && url.includes('/api/items')) {
         postBody = JSON.parse(opts.body);
         return Promise.resolve({
@@ -131,6 +149,15 @@ describe('App Shell & Navigation', () => {
     let postBody: any = null;
 
     global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      if (url.includes('/api/auth/status')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            setupNeeded: false,
+            user: { id: 1, username: 'vicio', displayName: 'Vincenzo', mfaEnabled: false }
+          })
+        });
+      }
       if (url.includes('/api/items') && opts?.method === 'POST') {
         methodCalled = 'POST';
         postBody = JSON.parse(opts.body);
@@ -221,5 +248,43 @@ describe('App Shell & Navigation', () => {
 
     expect(methodCalled).toBe('POST');
     expect(postBody.name).toBe('Scanned Baked Beans');
+  });
+
+  it('renders setup wizard when setup is needed (0 users in db)', async () => {
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/api/auth/status')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ setupNeeded: true, user: null })
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    expect(screen.getByText(/Configurazione iniziale di sicurezza/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Salva Credenziali e Inizia/i })).toBeDefined();
+  });
+
+  it('renders login screen when unauthenticated', async () => {
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/api/auth/status')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ setupNeeded: false, user: null })
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    expect(screen.getByText(/Accesso riservato alla dispensa/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Accedi/i })).toBeDefined();
   });
 });

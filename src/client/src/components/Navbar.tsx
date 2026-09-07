@@ -1,5 +1,6 @@
 import React from 'react';
-import { UtensilsCrossed, LayoutDashboard, Package, Sparkles, Settings, Plus, Sun, Moon, ShoppingCart } from 'lucide-react';
+import { UtensilsCrossed, LayoutDashboard, Package, Sparkles, Settings, Plus, Sun, Moon, ShoppingCart, LogOut, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.js';
 
 export type TabType = 'dashboard' | 'inventory' | 'shopping' | 'recipes' | 'settings';
 
@@ -25,6 +26,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleTheme
 }) => {
   const totalAlerts = expiringCount + lowStockCount;
+  let authContext: ReturnType<typeof useAuth> | undefined;
+  try {
+    authContext = useAuth();
+  } catch {
+    authContext = undefined;
+  }
+  const user = authContext?.user;
+  const logout = authContext?.logout || (() => Promise.resolve());
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
@@ -142,6 +151,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Plus className="w-4 h-4" />
               <span>Add / Scan Item</span>
             </button>
+
+            {user && (
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+                <div className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <span className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 flex items-center justify-center font-bold text-xs uppercase">
+                    {user.displayName.charAt(0) || user.username.charAt(0)}
+                  </span>
+                  <span className="max-w-[100px] truncate" title={user.displayName}>{user.displayName}</span>
+                  {user.mfaEnabled && (
+                    <span title="MFA Attivo" className="text-emerald-600 dark:text-emerald-400">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  aria-label="Esci"
+                  title="Esci dall'account"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

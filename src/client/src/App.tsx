@@ -40,8 +40,11 @@ import {
   deleteWasteLog
 } from './api.js';
 import { getInitialTheme, applyTheme, Theme } from './utils/theme.js';
+import { AuthProvider, useAuth } from './context/AuthContext.js';
+import { AuthView } from './components/AuthView.js';
 
-export default function App() {
+function MainApp() {
+  const { loading: authLoading, setupNeeded, isAuthenticated } = useAuth();
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
   const [items, setItems] = useState<PantryItem[]>([]);
   const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
@@ -93,8 +96,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (isAuthenticated) {
+      loadData();
+    }
+  }, [isAuthenticated, loadData]);
 
   const defaultThreshold = parseFloat(settings.default_low_stock_threshold || '1');
 
@@ -328,6 +333,25 @@ export default function App() {
     ? shoppingList.filter(s => !s.is_checked).length
     : 0;
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+        <p className="mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          Caricamento Dispensa...
+        </p>
+      </div>
+    );
+  }
+
+  if (setupNeeded) {
+    return <AuthView forcedMode="setup" />;
+  }
+
+  if (!isAuthenticated) {
+    return <AuthView forcedMode="login" />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col pb-20 md:pb-10 transition-colors duration-200">
       <Navbar
@@ -464,5 +488,13 @@ export default function App() {
         onSave={handleSaveEditedWasteLog}
       />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <MainApp />
+    </AuthProvider>
   );
 }

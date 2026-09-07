@@ -15,10 +15,28 @@ import {
   Send,
   HelpCircle,
   Mic,
-  Copy
+  Copy,
+  ShieldCheck,
+  QrCode,
+  User as UserIcon,
+  Users,
+  UserPlus,
+  KeyRound
 } from 'lucide-react';
-import { AppSettings } from '../types.js';
-import { exportBackup, importBackup, testTelegram, triggerTelegramAlerts, regenerateAlexaKey } from '../api.js';
+import { AppSettings, User, MfaSetupResponse } from '../types.js';
+import {
+  exportBackup,
+  importBackup,
+  testTelegram,
+  triggerTelegramAlerts,
+  regenerateAlexaKey,
+  getMfaSetup,
+  enableMfa,
+  disableMfa,
+  getUsers,
+  addUser
+} from '../api.js';
+import { useAuth } from '../context/AuthContext.js';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -226,6 +244,133 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [importing, setImporting] = useState(false);
   const [restoreMode, setRestoreMode] = useState<'replace' | 'merge'>('replace');
   const [restoreMessage, setRestoreMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Auth & MFA States
+  let authContext: ReturnType<typeof useAuth> | undefined;
+  try {
+    authContext = useAuth();
+  } catch {
+    authContext = undefined;
+  }
+  const user = authContext?.user;
+  const checkAuth = authContext?.checkAuth || (() => Promise.resolve());
+
+  const [mfaSetupData, setMfaSetupData] = useState<MfaSetupResponse | null>(null);
+  const [mfaCodeInput, setMfaCodeInput] = useState('');
+  const [loadingMfaSetup, setLoadingMfaSetup] = useState(false);
+  const [enablingMfa, setEnablingMfa] = useState(false);
+  const [mfaFeedback, setMfaFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [showDisableMfa, setShowDisableMfa] = useState(false);
+  const [disablePasswordInput, setDisablePasswordInput] = useState('');
+  const [disablingMfa, setDisablingMfa] = useState(false);
+
+  // Users state
+  const [usersList, setUsersList] = useState<User[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [showAddUser, setShowAddUser] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [addingUser, setAddingUser] = useState(false);
+  const [userFeedback, setUserFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const loadUsers = async () => {
+    if (!user) return;
+    try {
+      setLoadingUsers(true);
+      const data = await getUsers();
+      setUsersList(data);
+    } catch {
+      // ignore
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      loadUsers();
+    }
+  }, [user]);
+
+  const handleStartMfaSetup = async () => {
+    try {
+      setLoadingMfaSetup(true);
+      setMfaFeedback(null);
+      const data = await getMfaSetup();
+      setMfaSetupData(data);
+      setMfaCodeInput('');
+    } catch (err: any) {
+      setMfaFeedback({ type: 'error', text: err.message || 'Impossibile avviare configurazione MFA' });
+    } finally {
+      setLoadingMfaSetup(false);
+    }
+  };
+
+  const handleConfirmEnableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaSetupData || !mfaCodeInput.trim()) return;
+
+    try {
+      setEnablingMfa(true);
+      setMfaFeedback(null);
+      await enableMfa(mfaSetupData.secret, mfaCodeInput.trim());
+      setMfaFeedback({ type: 'success', text: 'MFA (TOTP) attivata con successo sul tuo account!' });
+      setMfaSetupData(null);
+      setMfaCodeInput('');
+      await checkAuth();
+      await loadUsers();
+    } catch (err: any) {
+      setMfaFeedback({ type: 'error', text: err.message || 'Codice TOTP non valido. Riprova.' });
+    } finally {
+      setEnablingMfa(false);
+    }
+  };
+
+  const handleConfirmDisableMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!disablePasswordInput) return;
+
+    try {
+      setDisablingMfa(true);
+      setMfaFeedback(null);
+      await disableMfa(disablePasswordInput);
+      setMfaFeedback({ type: 'success', text: 'MFA disattivata con successo.' });
+      setShowDisableMfa(false);
+      setDisablePasswordInput('');
+      await checkAuth();
+      await loadUsers();
+    } catch (err: any) {
+      setMfaFeedback({ type: 'error', text: err.message || 'Password errata.' });
+    } finally {
+      setDisablingMfa(false);
+    }
+  };
+
+  const handleAddSpouseUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUsername.trim() || !newPassword) return;
+
+    try {
+      setAddingUser(true);
+      setUserFeedback(null);
+      await addUser({
+        username: newUsername.trim(),
+        displayName: newDisplayName.trim() || newUsername.trim(),
+        password: newPassword
+      });
+      setUserFeedback({ type: 'success', text: `Account per ${newDisplayName || newUsername} creato con successo!` });
+      setNewUsername('');
+      setNewDisplayName('');
+      setNewPassword('');
+      setShowAddUser(false);
+      await loadUsers();
+    } catch (err: any) {
+      setUserFeedback({ type: 'error', text: err.message || 'Errore durante la creazione dell\'account' });
+    } finally {
+      setAddingUser(false);
+    }
+  };
 
   useEffect(() => {
     if (settings) {
@@ -436,6 +581,315 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Settings & Management</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">Configure pantry alert rules, AI keys, and manage data backups.</p>
       </div>
+
+      {/* Account, Security & Multi-Factor Authentication (MFA) Section */}
+      {user && (
+        <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <div>
+                <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
+                  Account & Sicurezza (MFA / 2FA)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Gestione account di famiglia e protezione accesso tramite Tailscale Funnel
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <UserIcon className="w-3.5 h-3.5 text-emerald-600" />
+                {user.displayName} (@{user.username})
+              </span>
+            </div>
+          </div>
+
+          {mfaFeedback && (
+            <div
+              className={`p-3.5 rounded-xl text-xs sm:text-sm flex items-center gap-2 ${
+                mfaFeedback.type === 'success'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                  : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200'
+              }`}
+            >
+              {mfaFeedback.type === 'success' ? (
+                <Check className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              )}
+              <span>{mfaFeedback.text}</span>
+            </div>
+          )}
+
+          {/* MFA Status Card */}
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/80 dark:border-slate-700 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    Autenticazione a Due Fattori (TOTP)
+                  </span>
+                  {user.mfaEnabled ? (
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                      Attiva
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300">
+                      Disattivata
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  {user.mfaEnabled
+                    ? 'Il tuo account richiede un codice a 6 cifre ad ogni nuovo accesso da un dispositivo.'
+                    : 'Proteggi il tuo account con Google Authenticator, Apple Passwords / Portachiavi o 1Password.'}
+                </p>
+              </div>
+
+              {!user.mfaEnabled ? (
+                <button
+                  type="button"
+                  onClick={handleStartMfaSetup}
+                  disabled={loadingMfaSetup || !!mfaSetupData}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 shrink-0"
+                >
+                  {loadingMfaSetup ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <QrCode className="w-3.5 h-3.5" />
+                  )}
+                  <span>Configura MFA</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowDisableMfa(!showDisableMfa)}
+                  className="px-4 py-2 bg-slate-200 hover:bg-rose-100 hover:text-rose-700 dark:bg-slate-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors shrink-0"
+                >
+                  <span>{showDisableMfa ? 'Annulla' : 'Disattiva MFA'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* MFA Setup In-Progress (QR Code + Code Input) */}
+            {mfaSetupData && !user.mfaEnabled && (
+              <form
+                onSubmit={handleConfirmEnableMfa}
+                className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-600 space-y-4"
+              >
+                <div className="text-xs text-slate-600 dark:text-slate-300 font-semibold">
+                  1. Inquadra il codice QR con la tua app di autenticazione:
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <div className="p-3 bg-white rounded-xl shadow-sm border border-slate-200">
+                    <img
+                      src={mfaSetupData.qrCodeDataUrl}
+                      alt="MFA QR Code"
+                      className="w-44 h-44 object-contain"
+                    />
+                  </div>
+
+                  <div className="space-y-3 flex-1">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      Oppure inserisci manualmente questa chiave segreta:
+                      <div className="mt-1 p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded font-mono text-xs text-slate-800 dark:text-slate-200 select-all break-all">
+                        {mfaSetupData.secret}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        2. Inserisci il codice a 6 cifre per confermare:
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          maxLength={6}
+                          placeholder="000000"
+                          value={mfaCodeInput}
+                          onChange={e => setMfaCodeInput(e.target.value.replace(/\D/g, ''))}
+                          className="w-36 py-2 px-3 text-center tracking-widest font-mono text-lg font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                        <button
+                          type="submit"
+                          disabled={enablingMfa || mfaCodeInput.length < 6}
+                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
+                        >
+                          {enablingMfa ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                          <span>Conferma e Attiva</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMfaSetupData(null)}
+                          className="px-3 py-2 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                        >
+                          Annulla
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            )}
+
+            {/* Disable MFA form */}
+            {showDisableMfa && user.mfaEnabled && (
+              <form
+                onSubmit={handleConfirmDisableMfa}
+                className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-600 space-y-3"
+              >
+                <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                  Per disattivare l'autenticazione a due fattori, inserisci la tua password attuale:
+                </p>
+                <div className="flex items-center gap-2 max-w-md">
+                  <input
+                    type="password"
+                    required
+                    value={disablePasswordInput}
+                    onChange={e => setDisablePasswordInput(e.target.value)}
+                    placeholder="Password account"
+                    className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={disablingMfa || !disablePasswordInput}
+                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {disablingMfa ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <AlertCircle className="w-3.5 h-3.5" />}
+                    <span>Disattiva Subito</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          {/* Family Accounts List & Add Spouse */}
+          <div className="pt-2 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                <span className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300">
+                  Account Familiari Registrati ({usersList.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddUser(!showAddUser)}
+                className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>{showAddUser ? 'Chiudi' : 'Aggiungi Account'}</span>
+              </button>
+            </div>
+
+            {userFeedback && (
+              <div
+                className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
+                  userFeedback.type === 'success'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200'
+                }`}
+              >
+                {userFeedback.type === 'success' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                )}
+                <span>{userFeedback.text}</span>
+              </div>
+            )}
+
+            {/* Users table */}
+            <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200/80 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800/60">
+              {usersList.map(u => (
+                <div key={u.id} className="p-3 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center text-xs uppercase">
+                      {u.displayName.charAt(0) || u.username.charAt(0)}
+                    </span>
+                    <div>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        {u.displayName}
+                      </span>
+                      <span className="text-slate-400 dark:text-slate-500 ml-1.5 font-mono text-[11px]">
+                        @{u.username}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {u.mfaEnabled ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300">
+                        MFA Attivo
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500">
+                        MFA Non attivo
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Add user form */}
+            {showAddUser && (
+              <form
+                onSubmit={handleAddSpouseUser}
+                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/80 dark:border-slate-700 space-y-3"
+              >
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  Crea nuovo account convivente:
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nome visualizzato (es. Moglie)"
+                    value={newDisplayName}
+                    onChange={e => setNewDisplayName(e.target.value)}
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nome utente (es. moglie)"
+                    value={newUsername}
+                    onChange={e => setNewUsername(e.target.value)}
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100 font-mono"
+                  />
+                  <input
+                    type="password"
+                    required
+                    placeholder="Password"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg text-xs text-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddUser(false)}
+                    className="px-3 py-1.5 text-xs text-slate-500"
+                  >
+                    Annulla
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={addingUser}
+                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
+                  >
+                    {addingUser ? 'Creazione...' : 'Crea Account'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* General Settings Form */}
       <form onSubmit={handleSave} className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">
