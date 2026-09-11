@@ -37,7 +37,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isAdmin = user?.role === 'admin';
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+    <>
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
@@ -127,7 +128,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </nav>
 
-          {/* Action Buttons: Theme Toggle, Settings (Mobile), Add Item (Desktop), Logout */}
+          {/* Action Buttons */}
           <div className="flex items-center gap-2">
             {onToggleTheme && (
               <button
@@ -145,30 +146,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            {/* Mobile Settings Icon Button */}
-            <button
-              type="button"
-              onClick={() => onSelectTab('settings')}
-              aria-label={isAdmin ? 'Settings & Backup' : 'Settings'}
-              title={isAdmin ? 'Settings & Backup' : 'Settings'}
-              className={`md:hidden p-2 rounded-xl transition-colors border ${
-                currentTab === 'settings'
-                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-
-            {/* Desktop Add Item Button */}
+            {/* Top Add Item Button */}
             <button
               onClick={onOpenAddModal}
               aria-label="Add / Scan Item"
               title="Add / Scan Item"
-              className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-xs sm:text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Item</span>
+              <span className="hidden sm:inline">Add Item</span>
             </button>
 
             {user && (
@@ -199,73 +185,94 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Mobile Bottom Navigation Bar ("Action Hub") */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-3 py-1.5 flex items-center justify-around shadow-lg transition-colors pb-safe">
-        {/* Slot 1: Dashboard */}
-        <button
-          onClick={() => onSelectTab('dashboard')}
-          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-2 rounded-lg relative transition-colors ${
-            currentTab === 'dashboard' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <LayoutDashboard className="w-5 h-5" />
-          <span>Dashboard</span>
-          {totalAlerts > 0 && (
-            <span className="absolute top-0.5 right-2 min-w-4 h-4 px-1 bg-amber-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
-              {totalAlerts}
-            </span>
-          )}
-        </button>
-
-        {/* Slot 2: Pantry & Zones */}
-        <button
-          onClick={() => onSelectTab('inventory')}
-          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-2 rounded-lg transition-colors ${
-            currentTab === 'inventory' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Package className="w-5 h-5" />
-          <span>Pantry</span>
-        </button>
-
-        {/* Slot 3: Center Elevated Add Action Button */}
-        <button
-          onClick={onOpenAddModal}
-          aria-label="Add / Scan Item"
-          title="Add / Scan Item"
-          className="-mt-5 w-12 h-12 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 active:scale-95 transition-transform border-4 border-white dark:border-slate-900 shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-        >
-          <Plus className="w-6 h-6 stroke-[2.5]" />
-        </button>
-
-        {/* Slot 4: Shopping List */}
-        <button
-          onClick={() => onSelectTab('shopping')}
-          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-2 rounded-lg relative transition-colors ${
-            currentTab === 'shopping' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <ShoppingCart className="w-5 h-5" />
-          <span>Shopping</span>
-          {shoppingCount > 0 && (
-            <span className="absolute top-0.5 right-2 min-w-4 h-4 px-1 bg-emerald-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
-              {shoppingCount}
-            </span>
-          )}
-        </button>
-
-        {/* Slot 5: What to Cook */}
-        <button
-          onClick={() => onSelectTab('recipes')}
-          className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-2 rounded-lg transition-colors ${
-            currentTab === 'recipes' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Sparkles className="w-5 h-5" />
-          <span>Cook</span>
-        </button>
-      </div>
     </header>
-  );
+
+    {/* Mobile Floating Action Button (FAB) for quick item addition */}
+    <button
+      type="button"
+      onClick={onOpenAddModal}
+      aria-label="Add / Scan Item"
+      title="Add / Scan Item"
+      className="md:hidden fixed bottom-20 right-4 z-40 w-13 h-13 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 border-2 border-white dark:border-slate-800 transition-transform focus:outline-none focus:ring-2 focus:ring-emerald-500"
+    >
+      <Plus className="w-6 h-6 stroke-[2.5]" />
+    </button>
+
+    {/* Mobile Bottom Navigation Bar: Rendered OUTSIDE <header> to ensure it is fixed to the true bottom */}
+    <nav
+      aria-label="Mobile Navigation"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg transition-colors pb-safe"
+    >
+      {/* Slot 1: Dashboard */}
+      <button
+        type="button"
+        onClick={() => onSelectTab('dashboard')}
+        className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg relative transition-colors ${
+          currentTab === 'dashboard' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        <LayoutDashboard className="w-5 h-5" />
+        <span>Dashboard</span>
+        {totalAlerts > 0 && (
+          <span className="absolute top-0.5 right-1 min-w-4 h-4 px-1 bg-amber-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
+            {totalAlerts}
+          </span>
+        )}
+      </button>
+
+      {/* Slot 2: Pantry */}
+      <button
+        type="button"
+        onClick={() => onSelectTab('inventory')}
+        className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg transition-colors ${
+          currentTab === 'inventory' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        <Package className="w-5 h-5" />
+        <span>Pantry</span>
+      </button>
+
+      {/* Slot 3: Shopping List */}
+      <button
+        type="button"
+        onClick={() => onSelectTab('shopping')}
+        className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg relative transition-colors ${
+          currentTab === 'shopping' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        <ShoppingCart className="w-5 h-5" />
+        <span>Shopping</span>
+        {shoppingCount > 0 && (
+          <span className="absolute top-0.5 right-1 min-w-4 h-4 px-1 bg-emerald-500 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
+            {shoppingCount}
+          </span>
+        )}
+      </button>
+
+      {/* Slot 4: What to Cook */}
+      <button
+        type="button"
+        onClick={() => onSelectTab('recipes')}
+        className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg transition-colors ${
+          currentTab === 'recipes' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        <Sparkles className="w-5 h-5" />
+        <span>Cook</span>
+      </button>
+
+      {/* Slot 5: Settings */}
+      <button
+        type="button"
+        onClick={() => onSelectTab('settings')}
+        className={`flex flex-col items-center gap-0.5 text-[11px] font-medium py-1 px-1.5 rounded-lg transition-colors ${
+          currentTab === 'settings' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        <Settings className="w-5 h-5" />
+        <span>Settings</span>
+      </button>
+    </nav>
+  </>
+);
 };

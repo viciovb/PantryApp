@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pantry-hub-v4';
+const CACHE_NAME = 'pantry-hub-v5';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
