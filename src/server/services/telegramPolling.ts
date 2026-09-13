@@ -6,7 +6,17 @@ import {
   addLowStockToShoppingList,
   restockShoppingItemToPantry
 } from '../db/shoppingList.js';
-import { getExpiringItems, getItems, getLowStockItems } from '../db/items.js';
+import {
+  getExpiringItems,
+  getItems,
+  getLowStockItems,
+  getItemById,
+  updateItem,
+  deleteItem,
+  createItem
+} from '../db/items.js';
+import { calculateQuantityChange } from './unitConverter.js';
+import { processPantryAiInput, AiInventoryResponse } from './pantryAiAssistant.js';
 import {
   sendTelegramMessageWithKeyboard,
   editTelegramMessageText,
@@ -94,6 +104,128 @@ export function buildShoppingListMessage(): {
   };
 }
 
+export async function downloadTelegramVoiceFile(token: string, fileId: string): Promise<Buffer> {
+  const getFileUrl = `https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`;
+  const getFileRes = await fetch(getFileUrl);
+  if (!getFileRes.ok) {
+    throw new Error(`Failed to retrieve file info from Telegram API (${getFileRes.status})`);
+  }
+
+  const getFileData = (await getFileRes.json()) as any;
+  const filePath = getFileData.result?.file_path;
+  if (!filePath) {
+    throw new Error('Telegram API returned empty file_path for voice note.');
+  }
+
+  const fileDownloadUrl = `https://api.telegram.org/file/bot${token}/${filePath}`;
+  const downloadRes = await fetch(fileDownloadUrl);
+  if (!downloadRes.ok) {
+    throw new Error(`Failed to download voice file from Telegram (${downloadRes.status})`);
+  }
+
+  const arrayBuffer = await downloadRes.arrayBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+export async function executeAiActions(
+  token: string,
+  chatId: string,
+  aiResult: AiInventoryResponse
+): Promise<void> {
+  const inlineButtons: Array<Array<{ text: string; callback_data: string }>> = [];
+  const actionLogs: string[] = [];
+
+  for (const action of aiResult.actions) {
+    if (action.action === 'consume') {
+      const items = getItems();
+      const target = (action.matched_item_id ? getItemById(action.matched_item_id) : null)
+        || items.find(i => i.name.toLowerCase() === action.item_name.toLowerCase())
+        || items.find(i => i.name.toLowerCase().includes(action.item_name.toLowerCase()));
+
+      if (target) {
+        const qtyToConsume = Math.abs(action.quantity ?? 1);
+        const result = calculateQuantityChange(target.quantity, target.unit, -qtyToConsume, action.unit || undefined);
+
+        if (result.isZeroOrNegative) {
+          deleteItem(target.id);
+          actionLogs.push(`🥫 <b>${escapeHtml(target.name)}</b> è terminato ed è stato rimosso dalla dispensa.`);
+          inlineButtons.push([
+            { text: `🛒 Aggiungi ${target.name} alla Spesa`, callback_data: `add_to_shopping_${target.name}` }
+          ]);
+        } else {
+          updateItem(target.id, { quantity: result.newQuantity });
+          actionLogs.push(`📉 <b>${escapeHtml(target.name)}</b>: scalati ${qtyToConsume} ${action.unit || target.unit}. Rimasti: <b>${result.newQuantity} ${result.newUnit}</b>.`);
+        }
+      } else {
+        actionLogs.push(`⚠️ Prodotto "<b>${escapeHtml(action.item_name)}</b>" non trovato in dispensa.`);
+        inlineButtons.push([
+          { text: `🛒 Aggiungi ${action.item_name} alla Spesa`, callback_data: `add_to_shopping_${action.item_name}` }
+        ]);
+      }
+    } else if (action.action === 'add') {
+      const items = getItems();
+      const existing = items.find(
+        i => i.name.toLowerCase() === action.item_name.toLowerCase() && i.location === (action.location || 'Dispensa')
+      );
+
+      const qtyToAdd = Math.abs(action.quantity ?? 1);
+      if (existing) {
+        const result = calculateQuantityChange(existing.quantity, existing.unit, qtyToAdd, action.unit || undefined);
+        updateItem(existing.id, { quantity: result.newQuantity });
+        actionLogs.push(`📈 <b>${escapeHtml(existing.name)}</b>: aggiunti ${qtyToAdd} ${action.unit || existing.unit}. Totale: <b>${result.newQuantity} ${result.newUnit}</b>.`);
+      } else {
+        createItem({
+          name: action.item_name,
+          quantity: qtyToAdd,
+          unit: action.unit || 'pcs',
+          location: action.location || 'Dispensa',
+          expiry_date: action.expiry_date || null
+        });
+        actionLogs.push(`✅ Aggiunto <b>${escapeHtml(action.item_name)}</b> (${qtyToAdd} ${action.unit || 'pcs'}) in [${action.location || 'Dispensa'}].`);
+      }
+    } else if (action.action === 'delete') {
+      const items = getItems();
+      const target = (action.matched_item_id ? getItemById(action.matched_item_id) : null)
+        || items.find(i => i.name.toLowerCase().includes(action.item_name.toLowerCase()));
+      if (target) {
+        deleteItem(target.id);
+        actionLogs.push(`🗑 <b>${escapeHtml(target.name)}</b> rimosso dalla dispensa.`);
+      }
+    } else if (action.action === 'update') {
+      if (action.matched_item_id) {
+        updateItem(action.matched_item_id, {
+          location: action.location || undefined,
+          expiry_date: action.expiry_date || undefined
+        });
+        actionLogs.push(`✏️ Aggiornato <b>${escapeHtml(action.item_name)}</b>.`);
+      }
+    } else if (action.action === 'shopping') {
+      createShoppingItem({
+        name: action.item_name,
+        quantity: action.quantity || 1,
+        unit: action.unit || 'pcs',
+        location: action.location || 'Dispensa'
+      });
+      actionLogs.push(`🛒 Aggiunto <b>${escapeHtml(action.item_name)}</b> alla lista della spesa.`);
+    } else if (action.action === 'query') {
+      if (action.query_response) {
+        actionLogs.push(`ℹ️ ${escapeHtml(action.query_response)}`);
+      }
+    }
+  }
+
+  const finalMessage = actionLogs.length > 0
+    ? `${actionLogs.join('\n\n')}\n\n<i>${escapeHtml(aiResult.reply_text)}</i>`
+    : escapeHtml(aiResult.reply_text);
+
+  await sendTelegramMessageWithKeyboard(
+    token,
+    chatId,
+    finalMessage,
+    inlineButtons.length > 0 ? inlineButtons : undefined
+  );
+}
+
 export async function handleTelegramUpdate(token: string, configuredChatId: string, update: any): Promise<void> {
   const normConfiguredChatId = String(configuredChatId).trim();
 
@@ -150,11 +282,58 @@ export async function handleTelegramUpdate(token: string, configuredChatId: stri
       return;
     }
 
+    if (data.startsWith('add_to_shopping_')) {
+      const itemName = data.replace('add_to_shopping_', '').trim();
+      if (itemName) {
+        createShoppingItem({
+          name: itemName,
+          quantity: 1,
+          unit: 'pcs',
+          location: 'Dispensa'
+        });
+        await answerTelegramCallbackQuery(token, cq.id, `Aggiunto alla lista della spesa! 🛒`);
+      }
+      return;
+    }
+
     await answerTelegramCallbackQuery(token, cq.id);
     return;
   }
 
-  // 2. Handle Text Messages
+  // 2. Handle Voice Notes
+  if (update.message && update.message.voice) {
+    const msg = update.message;
+    const chatId = String(msg.chat.id).trim();
+
+    // Security Gate
+    if (chatId !== normConfiguredChatId) {
+      await sendTelegramMessageWithKeyboard(
+        token,
+        chatId,
+        '⛔️ <b>Accesso non autorizzato.</b>\nQuesto bot è collegato a un\'istanza privata di Pantry Hub.'
+      );
+      return;
+    }
+
+    try {
+      const audioBuffer = await downloadTelegramVoiceFile(token, msg.voice.file_id);
+      const aiResult = await processPantryAiInput({
+        audioBuffer,
+        mimeType: msg.voice.mime_type || 'audio/ogg'
+      });
+      await executeAiActions(token, chatId, aiResult);
+    } catch (err: any) {
+      console.error('[Telegram Voice] Error processing voice note:', err);
+      await sendTelegramMessageWithKeyboard(
+        token,
+        chatId,
+        `⚠️ <b>Non sono riuscito a elaborare il messaggio vocale:</b>\n<i>${escapeHtml(err.message || 'Errore imprevisto')}</i>`
+      );
+    }
+    return;
+  }
+
+  // 3. Handle Text Messages
   if (update.message && update.message.text) {
     const msg = update.message;
     const chatId = String(msg.chat.id).trim();
@@ -170,16 +349,33 @@ export async function handleTelegramUpdate(token: string, configuredChatId: stri
     }
 
     const rawText = msg.text.trim();
+
+    // If message is natural language (not starting with /), process with AI assistant
+    if (!rawText.startsWith('/')) {
+      try {
+        const aiResult = await processPantryAiInput({ text: rawText });
+        await executeAiActions(token, chatId, aiResult);
+      } catch (err: any) {
+        console.error('[Telegram AI Text] Error processing text:', err);
+        await sendTelegramMessageWithKeyboard(
+          token,
+          chatId,
+          `⚠️ <b>Non sono riuscito a elaborare la richiesta:</b>\n<i>${escapeHtml(err.message || 'Errore imprevisto')}</i>`
+        );
+      }
+      return;
+    }
+
     const command = rawText.split(' ')[0].toLowerCase();
     const args = rawText.slice(command.length).trim();
 
     if (command === '/start' || command === '/help') {
-      const helpText = `🥫 <b>Pantry Hub Assistant</b>\n\nEcco i comandi a tua disposizione:\n\n` +
+      const helpText = `🥫 <b>Pantry Hub Assistant</b>\n\nEcco i comandi e le funzionalità a tua disposizione:\n\n` +
+        `🎙 <b>Messaggi Vocali & Testo Libero</b> — Puoi inviare vocali o scrivere liberamente (es. <i>"Ho usato 100g di farina"</i>, <i>"Aggiungi 3 mozzarelle in frigo scadenza venerdì"</i>, <i>"Cosa c'è in frigo?"</i>)\n\n` +
         `🛒 <b>/spesa</b> — Visualizza la lista della spesa con tasti interattivi\n` +
         `⏰ <b>/scadenze</b> — Mostra i prodotti in scadenza a breve\n` +
         `📦 <b>/dispensa</b> — Statistiche rapide della dispensa\n` +
-        `➕ <b>/aggiungi &lt;nome&gt;</b> — Aggiunge un prodotto alla lista della spesa\n\n` +
-        `<i>Esempio rapido: scrivi <code>/aggiungi Latte</code> per aggiungerlo subito!</i>`;
+        `➕ <b>/aggiungi &lt;nome&gt;</b> — Aggiunge rapidamente un prodotto alla lista della spesa`;
       await sendTelegramMessageWithKeyboard(token, chatId, helpText);
       return;
     }
@@ -253,7 +449,7 @@ export async function handleTelegramUpdate(token: string, configuredChatId: stri
       return;
     }
 
-    // Default response for unhandled text
+    // Default response for unhandled command
     await sendTelegramMessageWithKeyboard(
       token,
       chatId,
