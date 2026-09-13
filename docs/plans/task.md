@@ -37,3 +37,4 @@
 | Task 35: Deep Security Remediation & Architecture Hardening | Done | Token hashing, httpOnly cookies, CORS fix, spoof-safe rate limiting, zero-user bypass removal, settings secret masking & allow-list, non-root Docker |
 | Task 36: Mobile Bottom Navigation & Action Hub | Done | Center floating Add button in mobile bottom bar, settings in mobile topbar, pb-24 viewport padding |
 | Task 37: Telegram Voice & Natural Language AI Assistant | Done | Voice note transcription, Gemini & OpenAI integration, unit conversions, partial decrement, zero-qty shopping buttons |
+| Task 38: Remove Running Low on Stock list from Dashboard | Done | Removed low stock items list section while preserving KPI count cards and Pantry Inventory table |

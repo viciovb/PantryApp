@@ -182,38 +182,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </section>
       )}
 
-      {/* Priority Section 2: Low Stock */}
-      {lowStockItems.length > 0 && (
-        <section className="bg-amber-50/40 dark:bg-amber-950/20 rounded-2xl p-5 border border-amber-100 dark:border-amber-900/40">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Running Low on Stock
-              </h2>
-            </div>
-            <span className="text-xs text-amber-800 dark:text-amber-300 font-medium">
-              Items at or below restock threshold
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {lowStockItems.slice(0, 6).map(item => (
-              <ItemCard
-                key={item.id}
-                item={item}
-                defaultThreshold={defaultThreshold}
-                onUpdateQuantity={onUpdateQuantity}
-                onEdit={onEditItem}
-                onDelete={onDeleteItem}
-                onCookWithThis={onCookWithItem}
-                onLogWasteOrConsumption={onLogWasteOrConsumption}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Full Pantry Inventory */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

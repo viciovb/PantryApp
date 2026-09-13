@@ -57,8 +57,11 @@ describe('Dashboard Component', () => {
     expect(screen.getAllByText(/Expiring Soon/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Running Low/i).length).toBeGreaterThan(0);
 
-    // Expiring & Low Stock alerts
+    // Expiring alerts & inventory items
     expect(screen.getAllByText(/Fresh Milk/i).length).toBeGreaterThan(0);
+
+    // The dedicated Running low on Stock list section should be removed
+    expect(screen.queryByText(/Running Low on Stock/i)).toBeNull();
   });
 
   it('calls onUpdateQuantity when increment or decrement buttons are clicked', async () => {
