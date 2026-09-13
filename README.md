@@ -35,12 +35,16 @@ Built with **Node.js**, **TypeScript**, **Express**, embedded zero-config **SQLi
 - **Restock to Pantry:** One-click **Restock (🥫)** button adds bought groceries directly back into inventory with custom quantities and units.
 - **Location-Based Grouping:** Filter shopping list items by storage destination to streamline your supermarket trip.
 
-### 🤖 Interactive Telegram Bot (Two-Way Long Polling)
+### 🤖 Interactive Telegram Bot & AI Voice Assistant (Gemini & OpenAI)
+- **Voice Notes & Natural Language Assistant:** Speak or type naturally in Italian or English while cooking! Send voice messages or free-form text (e.g., *"Ho usato 100g di farina"*, *"Aggiungi 3 mozzarelle in frigo scadenza venerdì"*, *"Cosa c'è in frigo?"*).
+- **Dual AI Engine Architecture:** Choose between **Google Gemini** (multimodal direct audio `.ogg` & text processing) or **OpenAI** (Whisper speech-to-text + GPT-4o structured JSON parsing), selectable in Settings.
+- **Intelligent Unit Conversions:** Automatically handles mathematical operations across compatible units (e.g. subtracting *100g* from *0.5kg* leaves *0.4kg*; subtracting *250ml* from *1l* leaves *0.75l*).
+- **Zero-Stock Auto-Removal & Restock Button:** When an item is depleted to 0, it is automatically removed from the pantry and the bot sends an interactive inline button (`[ 🛒 Aggiungi alla Spesa ]`) for immediate one-tap replenishment.
 - **Bidirectional Bot Support:** No port forwarding, reverse proxy, or public IP needed—runs seamlessly via Telegram Long Polling even inside private home lab environments and Tailscale networks.
 - **Interactive Grocery List (`/spesa`):** Sends your active shopping list with clickable inline buttons (`[ ] Item Name`). Tapping an item marks it as bought immediately and **syncs across both Telegram and the web app in real-time**.
 - **Expiry Alerts & Status (`/scadenze`):** Instant summary of expired items and goods nearing their expiration date.
 - **Pantry Summary (`/dispensa`):** Overview of total inventory and per-zone breakdown.
-- **Voice / Text Quick Add (`/aggiungi <name>`):** Add items to the shopping list directly from your Telegram chat.
+- **Quick Commands (`/aggiungi <name>`):** Add items directly to the shopping list.
 - **Automated Expiry Scheduler:** Scheduled background task that sends daily proactive Telegram alerts for items expiring within your configured timeframe.
 
 ### 🗣️ Alexa Voice Assistant Integration (Amazon Echo)
