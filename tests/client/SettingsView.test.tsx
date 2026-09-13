@@ -20,6 +20,8 @@ describe('SettingsView Component', () => {
 
     expect(screen.getByLabelText(/Default Low Stock Threshold/i)).toBeDefined();
     expect(screen.getByLabelText(/Google Gemini API Key/i)).toBeDefined();
+    expect(screen.getByLabelText(/OpenAI API Key/i)).toBeDefined();
+    expect(screen.getByLabelText(/AI Assistant Provider/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Download Backup \(JSON\)/i })).toBeDefined();
     expect(screen.getByText(/Restore from Backup/i)).toBeDefined();
   });

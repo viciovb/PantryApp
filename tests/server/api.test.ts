@@ -116,10 +116,17 @@ describe('REST API Endpoints', () => {
 
     const putRes = await request(app)
       .put('/api/settings')
-      .send({ default_low_stock_threshold: '2', theme: 'dark' });
+      .send({
+        default_low_stock_threshold: '2',
+        theme: 'dark',
+        openai_api_key: 'sk-proj-1234567890abcdef1234',
+        ai_provider: 'openai'
+      });
     expect(putRes.status).toBe(200);
     expect(putRes.body.default_low_stock_threshold).toBe('2');
     expect(putRes.body.theme).toBe('dark');
+    expect(putRes.body.openai_api_key).toContain('••••');
+    expect(putRes.body.ai_provider).toBe('openai');
   });
 
   it('GET /api/backup/export and POST /api/backup/import with replace and merge', async () => {

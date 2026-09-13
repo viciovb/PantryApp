@@ -151,6 +151,8 @@ export interface SuggestedRecipeResult {
 export interface AppSettings {
   default_low_stock_threshold?: string;
   gemini_api_key?: string;
+  openai_api_key?: string;
+  ai_provider?: 'gemini' | 'openai';
   telegram_bot_token?: string;
   telegram_chat_id?: string;
   telegram_enabled?: string;

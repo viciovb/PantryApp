@@ -219,6 +219,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [defaultThreshold, setDefaultThreshold] = useState('1');
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
+  const [openaiApiKey, setOpenaiApiKey] = useState('');
+  const [showOpenaiApiKey, setShowOpenaiApiKey] = useState(false);
+  const [aiProvider, setAiProvider] = useState<'gemini' | 'openai'>('gemini');
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -420,6 +423,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (settings) {
       setDefaultThreshold(settings.default_low_stock_threshold || '1');
       setGeminiApiKey(settings.gemini_api_key || '');
+      setOpenaiApiKey(settings.openai_api_key || '');
+      setAiProvider((settings.ai_provider as 'gemini' | 'openai') || 'gemini');
       setTelegramEnabled(settings.telegram_enabled === 'true');
       setTelegramToken(settings.telegram_bot_token || '');
       setTelegramChatId(settings.telegram_chat_id || '');
@@ -496,6 +501,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         ...settings,
         default_low_stock_threshold: defaultThreshold,
         gemini_api_key: geminiApiKey.trim(),
+        openai_api_key: openaiApiKey.trim(),
+        ai_provider: aiProvider,
         telegram_enabled: telegramEnabled ? 'true' : 'false',
         telegram_bot_token: telegramToken.trim(),
         telegram_chat_id: telegramChatId.trim(),
@@ -1309,7 +1316,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Google Gemini API Key
               </label>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-                Used to generate custom UK recipes tailored to your pantry items. Leave empty to use built-in curated recipe templates.
+                Used to generate custom UK recipes, barcode receipt scans, and multimodal voice/text assistant in Telegram.
               </p>
               <div className="relative max-w-lg">
                 <input
@@ -1339,6 +1346,66 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   Google AI Studio
                 </a>.
               </p>
+            </div>
+          )}
+
+          {/* AI Assistant Provider & OpenAI API Key (Admin Only) */}
+          {isAdmin && (
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-700/60 space-y-4">
+              <div>
+                <label htmlFor="ai-provider-select" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                  AI Assistant Provider
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  Select which AI engine powers Telegram natural language voice/text commands and pantry interactions.
+                </p>
+                <select
+                  id="ai-provider-select"
+                  value={aiProvider}
+                  onChange={e => setAiProvider(e.target.value as 'gemini' | 'openai')}
+                  className="w-full max-w-lg px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-700 transition-colors"
+                >
+                  <option value="gemini">Google Gemini (Recommended - Direct Audio & Multimodal)</option>
+                  <option value="openai">OpenAI (Whisper Speech-to-Text + GPT-4o)</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="openai-api-key-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
+                  OpenAI API Key
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  Used when OpenAI is selected as your AI provider for Telegram audio transcription (Whisper) and inventory parsing (GPT-4o).
+                </p>
+                <div className="relative max-w-lg">
+                  <input
+                    id="openai-api-key-input"
+                    type={showOpenaiApiKey ? 'text' : 'password'}
+                    value={openaiApiKey}
+                    onChange={e => setOpenaiApiKey(e.target.value)}
+                    placeholder="sk-proj-..."
+                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-700 font-mono transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowOpenaiApiKey(!showOpenaiApiKey)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    {showOpenaiApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
+                  Get an API key at{' '}
+                  <a
+                    href="https://platform.openai.com/api-keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    OpenAI Platform
+                  </a>.
+                </p>
+              </div>
             </div>
           )}
         </div>

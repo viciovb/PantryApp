@@ -8,6 +8,8 @@ export const settingsRouter = Router();
 export const ALLOWED_SETTINGS_KEYS = new Set([
   'default_low_stock_threshold',
   'gemini_api_key',
+  'openai_api_key',
+  'ai_provider',
   'telegram_enabled',
   'telegram_bot_token',
   'telegram_chat_id',
@@ -41,6 +43,9 @@ function sanitizeSettingsForAdmin(settings: Record<string, string>): Record<stri
   }
   if (sanitized.gemini_api_key) {
     sanitized.gemini_api_key = maskSecret(sanitized.gemini_api_key);
+  }
+  if (sanitized.openai_api_key) {
+    sanitized.openai_api_key = maskSecret(sanitized.openai_api_key);
   }
   return sanitized;
 }
@@ -85,7 +90,7 @@ settingsRouter.put('/', requireAuth, (req: AuthenticatedRequest, res: Response) 
       }
       const strVal = String(value).trim();
       // Skip updating if masked secret value was submitted back
-      if ((key === 'smtp_pass' || key === 'telegram_bot_token' || key === 'gemini_api_key') && strVal.includes('••••')) {
+      if ((key === 'smtp_pass' || key === 'telegram_bot_token' || key === 'gemini_api_key' || key === 'openai_api_key') && strVal.includes('••••')) {
         continue;
       }
       setSetting(key, strVal);
