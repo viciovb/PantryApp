@@ -43,10 +43,9 @@ describe('REST API Endpoints', () => {
 
     await request(app).post('/api/items').send({
       name: 'Fresh Milk',
-      quantity: 0.5,
+      quantity: 0,
       unit: 'l',
-      expiry_date: tomorrow,
-      low_stock_threshold: 1
+      expiry_date: tomorrow
     });
 
     await request(app).post('/api/items').send({

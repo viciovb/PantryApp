@@ -186,15 +186,14 @@ export function getExpiringItems(daysAhead = 2): PantryItem[] {
 
 export function getLowStockItems(): PantryItem[] {
   const db = getDatabase();
-  const defaultThreshold = parseFloat(getSetting('default_low_stock_threshold') || '1');
 
   const stmt = db.prepare(`
     SELECT * FROM items
-    WHERE quantity <= COALESCE(low_stock_threshold, ?)
-    ORDER BY quantity ASC
+    WHERE quantity <= 0
+    ORDER BY quantity ASC, name ASC
   `);
 
-  return stmt.all(defaultThreshold) as unknown as PantryItem[];
+  return stmt.all() as unknown as PantryItem[];
 }
 
 export function createItemsBatch(inputs: CreateItemInput[]): PantryItem[] {

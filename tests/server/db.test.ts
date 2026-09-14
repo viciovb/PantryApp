@@ -98,27 +98,18 @@ describe('Database Layer', () => {
     expect(names).not.toContain('Safe Item');
   });
 
-  it('should filter low stock items using per-item threshold and fallback to global threshold', () => {
-    setSetting('default_low_stock_threshold', '2');
-
-    // Item 1: quantity 1, threshold undefined -> uses global 2 -> LOW STOCK
-    createItem({ name: 'Item using default threshold', quantity: 1, unit: 'pcs' });
-
-    // Item 2: quantity 3, threshold undefined -> uses global 2 -> OK
-    createItem({ name: 'Item above default threshold', quantity: 3, unit: 'pcs' });
-
-    // Item 3: quantity 4, custom threshold 5 -> LOW STOCK
-    createItem({ name: 'Item with custom high threshold', quantity: 4, unit: 'pcs', low_stock_threshold: 5 });
-
-    // Item 4: quantity 1, custom threshold 0.5 -> OK
-    createItem({ name: 'Item with custom low threshold', quantity: 1, unit: 'pcs', low_stock_threshold: 0.5 });
+  it('should filter low stock items as those with quantity <= 0', () => {
+    createItem({ name: 'Finished Item', quantity: 0, unit: 'pcs' });
+    createItem({ name: 'Negative Qty Item', quantity: -1, unit: 'pcs' });
+    createItem({ name: 'Item In Stock', quantity: 1, unit: 'pcs' });
+    createItem({ name: 'Plenty of Stock', quantity: 10, unit: 'pcs' });
 
     const lowStock = getLowStockItems();
     const names = lowStock.map(i => i.name);
-    expect(names).toContain('Item using default threshold');
-    expect(names).toContain('Item with custom high threshold');
-    expect(names).not.toContain('Item above default threshold');
-    expect(names).not.toContain('Item with custom low threshold');
+    expect(names).toContain('Finished Item');
+    expect(names).toContain('Negative Qty Item');
+    expect(names).not.toContain('Item In Stock');
+    expect(names).not.toContain('Plenty of Stock');
   });
 
   it('should manage settings', () => {

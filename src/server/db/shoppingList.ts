@@ -143,8 +143,7 @@ export function addLowStockToShoppingList(): { addedCount: number; itemsAdded: S
   for (const item of lowStock) {
     const norm = item.name.toLowerCase().trim();
     if (!existingNames.has(norm)) {
-      const threshold = item.low_stock_threshold || 1;
-      const restockQty = Math.max(1, Math.ceil(threshold * 2 - item.quantity));
+      const restockQty = 1;
       const added = createShoppingItem({
         name: item.name,
         quantity: restockQty,
