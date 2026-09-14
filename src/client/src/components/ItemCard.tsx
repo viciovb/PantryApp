@@ -1,15 +1,16 @@
 import React from 'react';
-import { Package, Clock, AlertTriangle, Sparkles, Plus, Minus, Edit2, Trash2, Utensils } from 'lucide-react';
+import { Package, Clock, AlertTriangle, Sparkles, Plus, Minus, Edit2, Trash2, Utensils, ShoppingCart } from 'lucide-react';
 import { PantryItem, LOCATION_ICONS, getLocationLabel } from '../types.js';
 
 interface ItemCardProps {
   item: PantryItem;
-  defaultThreshold: number;
+  defaultThreshold?: number;
   onUpdateQuantity: (id: number, delta: number) => void;
   onEdit: (item: PantryItem) => void;
   onDelete: (id: number) => void;
   onCookWithThis?: (item: PantryItem) => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
+  onAddToShoppingList?: (item: PantryItem) => void;
 }
 
 export function getExpiryStatus(expiryDateStr: string | null): {
@@ -76,18 +77,14 @@ export function getExpiryStatus(expiryDateStr: string | null): {
 
 export const ItemCard: React.FC<ItemCardProps> = ({
   item,
-  defaultThreshold,
   onUpdateQuantity,
   onEdit,
   onDelete,
   onCookWithThis,
-  onLogWasteOrConsumption
+  onLogWasteOrConsumption,
+  onAddToShoppingList
 }) => {
-  const threshold = item.low_stock_threshold !== null && item.low_stock_threshold !== undefined
-    ? item.low_stock_threshold
-    : defaultThreshold;
-
-  const isLowStock = item.quantity <= threshold;
+  const isLow = item.quantity <= 0;
   const expiryStatus = getExpiryStatus(item.expiry_date);
 
   return (
@@ -149,42 +146,72 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             <span>{expiryStatus.label}</span>
           </span>
 
-          {isLowStock && (
+          {isLow && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 font-medium">
               <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-              <span>Low Stock (min: {threshold})</span>
+              <span>Low</span>
             </span>
           )}
         </div>
       </div>
 
       {/* Quantity bar & Quick actions */}
-      <div className="pt-3 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
-        {/* Quantity Controls */}
-        <div className="flex items-center bg-slate-100 dark:bg-slate-700/60 rounded-lg p-0.5">
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+        {/* Quantity Controls & Low button */}
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-700/60 rounded-lg p-0.5">
+            <button
+              onClick={() => onUpdateQuantity(item.id, -1)}
+              disabled={item.quantity <= 0}
+              className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition-colors"
+              title="Decrease quantity by 1"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <span className="px-2 text-xs font-bold text-slate-800 dark:text-slate-100 min-w-12 text-center">
+              {item.quantity} <span className="font-normal text-[11px] text-slate-500 dark:text-slate-400">{item.unit}</span>
+            </span>
+            <button
+              onClick={() => onUpdateQuantity(item.id, 1)}
+              className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors"
+              title="Increase quantity by 1"
+              aria-label="+1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <button
-            onClick={() => onUpdateQuantity(item.id, -1)}
+            type="button"
+            onClick={() => onUpdateQuantity(item.id, -item.quantity)}
             disabled={item.quantity <= 0}
-            className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition-colors"
-            title="Decrease quantity by 1"
+            className={`px-2 py-1 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1 ${
+              item.quantity <= 0
+                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 opacity-60 cursor-default'
+                : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+            }`}
+            title="Mark as Low / Finished (sets quantity to 0)"
+            aria-label="Low"
           >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <span className="px-2 text-xs font-bold text-slate-800 dark:text-slate-100 min-w-12 text-center">
-            {item.quantity} <span className="font-normal text-[11px] text-slate-500 dark:text-slate-400">{item.unit}</span>
-          </span>
-          <button
-            onClick={() => onUpdateQuantity(item.id, 1)}
-            className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors"
-            title="Increase quantity by 1"
-            aria-label="+1"
-          >
-            <Plus className="w-3.5 h-3.5" />
+            Low
           </button>
         </div>
 
-        {/* Action icons */}
+        {/* Action icons & Grocery button */}
         <div className="flex items-center gap-1">
+          {onAddToShoppingList && (
+            <button
+              type="button"
+              onClick={() => onAddToShoppingList(item)}
+              className="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition-colors"
+              title="Add to Grocery Shopping List"
+              aria-label="Grocery"
+            >
+              <ShoppingCart className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Grocery</span>
+            </button>
+          )}
+
           {onCookWithThis && (
             <button
               onClick={() => onCookWithThis(item)}
@@ -226,3 +253,4 @@ export const ItemCard: React.FC<ItemCardProps> = ({
     </div>
   );
 };
+
