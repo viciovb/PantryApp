@@ -287,4 +287,72 @@ describe('App Shell & Navigation', () => {
     expect(screen.getByText(/Restricted Pantry Access/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Sign In/i })).toBeDefined();
   });
+
+  it('adds item to shopping list and prevents duplicates with toast feedback', async () => {
+    let shoppingPostCount = 0;
+    const mockPantryItems = [
+      {
+        id: 1,
+        name: 'Olive Oil',
+        brand: 'Bertolli',
+        category: 'Oils & Condiments',
+        location: 'Dispensa',
+        quantity: 0,
+        unit: 'l',
+        expiry_date: null,
+        created_at: '2026-09-01',
+        updated_at: '2026-09-01'
+      }
+    ];
+
+    global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      if (url.includes('/api/auth/status')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ setupNeeded: false, user: { id: 1, username: 'vicio', displayName: 'Vincenzo' } })
+        });
+      }
+      if (url.includes('/api/items')) {
+        return Promise.resolve({ ok: true, json: async () => mockPantryItems });
+      }
+      if (url.includes('/api/settings')) {
+        return Promise.resolve({ ok: true, json: async () => ({}) });
+      }
+      if (url.includes('/api/shopping-list')) {
+        if (opts?.method === 'POST') {
+          shoppingPostCount++;
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ id: 101, name: 'Olive Oil', quantity: 1, unit: 'l', is_checked: 0 })
+          });
+        }
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
+      if (url.includes('/api/waste/stats')) {
+        return Promise.resolve({ ok: true, json: async () => null });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    await act(async () => {
+      render(<App />);
+    });
+
+    // Find the Grocery button on Olive Oil card
+    const groceryBtn = await screen.findByRole('button', { name: /grocery/i });
+    await act(async () => {
+      fireEvent.click(groceryBtn);
+    });
+
+    expect(shoppingPostCount).toBe(1);
+    expect(screen.getByText(/Added "Olive Oil" to shopping list/i)).toBeDefined();
+
+    // Second click on Grocery button should prevent duplicate
+    await act(async () => {
+      fireEvent.click(groceryBtn);
+    });
+
+    expect(shoppingPostCount).toBe(1);
+    expect(screen.getByText(/"Olive Oil" is already in your shopping list/i)).toBeDefined();
+  });
 });

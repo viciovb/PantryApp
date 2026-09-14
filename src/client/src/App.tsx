@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { X } from 'lucide-react';
 import { Navbar, TabType } from './components/Navbar.js';
 import { Dashboard } from './components/Dashboard.js';
 import { InventoryView } from './components/InventoryView.js';
@@ -237,6 +238,42 @@ function MainApp() {
     }
   };
 
+  // Toast notification state
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
+
+  const showToast = (message: string, type: 'success' | 'info' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(prev => prev?.message === message ? null : prev);
+    }, 3000);
+  };
+
+  // Add item to grocery shopping list
+  const handleAddToShoppingList = async (item: PantryItem) => {
+    const existing = shoppingList.find(
+      s => !s.is_checked && s.name.toLowerCase().trim() === item.name.toLowerCase().trim()
+    );
+
+    if (existing) {
+      showToast(`"${item.name}" is already in your shopping list`, 'info');
+      return;
+    }
+
+    try {
+      const created = await createShoppingItem({
+        name: item.name,
+        quantity: 1,
+        unit: item.unit || 'pcs',
+        category: item.category,
+        location: item.location || 'Dispensa'
+      });
+      setShoppingList(prev => [created, ...prev]);
+      showToast(`Added "${item.name}" to shopping list`, 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to add item to shopping list', 'info');
+    }
+  };
+
   // Barcode scanned
   const handleBarcodeScanned = async (barcode: string) => {
     setIsScannerOpen(false);
@@ -410,10 +447,7 @@ function MainApp() {
           const diff = Math.round((new Date(i.expiry_date).getTime() - new Date().setHours(0,0,0,0)) / 86400000);
           return diff <= 2;
         }).length}
-        lowStockCount={items.filter(i => {
-          const t = i.low_stock_threshold !== null && i.low_stock_threshold !== undefined ? i.low_stock_threshold : defaultThreshold;
-          return i.quantity <= t;
-        }).length}
+        lowStockCount={items.filter(i => i.quantity <= 0).length}
         shoppingCount={activeShoppingCount}
       />
 
@@ -435,6 +469,7 @@ function MainApp() {
             onLogWasteOrConsumption={handleOpenWasteModal}
             onEditWasteLog={handleOpenEditWasteLog}
             onDeleteWasteLog={handleDeleteWasteLog}
+            onAddToShoppingList={handleAddToShoppingList}
           />
         )}
 
@@ -452,6 +487,7 @@ function MainApp() {
             }}
             onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
             onLogWasteOrConsumption={handleOpenWasteModal}
+            onAddToShoppingList={handleAddToShoppingList}
           />
         )}
 
@@ -542,6 +578,22 @@ function MainApp() {
         }}
         onSave={handleSaveEditedWasteLog}
       />
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-24 md:bottom-8 right-4 z-50 max-w-sm bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 dark:border-slate-300 transition-all">
+          <div className="flex-1 text-sm font-medium">
+            {toast.message}
+          </div>
+          <button
+            onClick={() => setToast(null)}
+            className="text-slate-400 dark:text-slate-600 hover:text-white dark:hover:text-slate-900 p-1"
+            aria-label="Close notification"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
