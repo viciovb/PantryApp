@@ -1289,25 +1289,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
 
         <div className="space-y-4">
-          {/* Default low stock threshold */}
-          <div>
-            <label htmlFor="threshold-input" className="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 mb-1">
-              Default Low Stock Threshold
-            </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Items without a specific threshold will trigger a low stock alert when their quantity falls to or below this value.
-            </p>
-            <input
-              id="threshold-input"
-              type="number"
-              step="any"
-              min="0"
-              required
-              value={defaultThreshold}
-              onChange={e => setDefaultThreshold(e.target.value)}
-              className="w-44 px-3 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-700 transition-colors"
-            />
-          </div>
 
           {/* Gemini API Key (Admin Only) */}
           {isAdmin && (

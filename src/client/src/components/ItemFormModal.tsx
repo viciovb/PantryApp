@@ -67,7 +67,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unit, setUnit] = useState('pcs');
   const [expiryDate, setExpiryDate] = useState('');
-  const [lowStockThreshold, setLowStockThreshold] = useState<number | string>('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -160,7 +159,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setQuantity(item.quantity ?? 1);
       setUnit(item.unit || 'pcs');
       setExpiryDate(item.expiry_date || '');
-      setLowStockThreshold(item.low_stock_threshold !== null && item.low_stock_threshold !== undefined ? item.low_stock_threshold : '');
       setNotes(item.notes || '');
       setCategoryManuallySet(Boolean(item.category && item.id > 0));
       setLocationManuallySet(Boolean(item.location && item.id > 0));
@@ -175,7 +173,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setQuantity(1);
       setUnit('pcs');
       setExpiryDate('');
-      setLowStockThreshold('');
       setNotes('');
       setCategoryManuallySet(false);
       setLocationManuallySet(false);
@@ -251,7 +248,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     }
 
     const parsedQty = typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1;
-    const parsedThreshold = lowStockThreshold !== '' ? parseFloat(String(lowStockThreshold)) : null;
 
     setIsSaving(true);
     setError(null);
@@ -267,7 +263,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         quantity: parsedQty,
         unit: unit || 'pcs',
         expiry_date: expiryDate || null,
-        low_stock_threshold: !isNaN(parsedThreshold as number) ? parsedThreshold : null,
+        low_stock_threshold: null,
         notes: notes.trim() || null
       });
     } catch (err: any) {
@@ -629,23 +625,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 +6 Months
               </button>
             </div>
-          </div>
-
-          {/* Low stock threshold */}
-          <div>
-            <label htmlFor="low-stock-threshold" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
-              Low Stock Alert Threshold (Optional)
-            </label>
-            <input
-              id="low-stock-threshold"
-              type="number"
-              step="any"
-              min="0"
-              placeholder="Leave empty for global setting"
-              value={lowStockThreshold}
-              onChange={e => setLowStockThreshold(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
-            />
           </div>
 
           {/* Notes */}

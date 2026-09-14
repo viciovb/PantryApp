@@ -18,7 +18,7 @@ describe('SettingsView Component', () => {
       />
     );
 
-    expect(screen.getByLabelText(/Default Low Stock Threshold/i)).toBeDefined();
+    expect(screen.queryByLabelText(/Default Low Stock Threshold/i)).toBeNull();
     expect(screen.getByLabelText(/Google Gemini API Key/i)).toBeDefined();
     expect(screen.getByLabelText(/OpenAI API Key/i)).toBeDefined();
     expect(screen.getByLabelText(/AI Assistant Provider/i)).toBeDefined();
@@ -30,15 +30,15 @@ describe('SettingsView Component', () => {
     const handleSave = vi.fn();
     render(
       <SettingsView
-        settings={{ default_low_stock_threshold: '1', gemini_api_key: '' }}
+        settings={{ gemini_api_key: '' }}
         onSaveSettings={handleSave}
         onRestoreComplete={vi.fn()}
       />
     );
 
-    const thresholdInput = screen.getByLabelText(/Default Low Stock Threshold/i);
+    const providerSelect = screen.getByLabelText(/AI Assistant Provider/i);
     await act(async () => {
-      fireEvent.change(thresholdInput, { target: { value: '3' } });
+      fireEvent.change(providerSelect, { target: { value: 'openai' } });
     });
 
     const saveBtn = screen.getByRole('button', { name: /Save Settings/i });
@@ -47,7 +47,7 @@ describe('SettingsView Component', () => {
     });
 
     expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({
-      default_low_stock_threshold: '3'
+      ai_provider: 'openai'
     }));
   });
 
@@ -146,8 +146,8 @@ describe('SettingsView Component', () => {
       );
     });
 
-    // Member can see threshold and MFA
-    expect(screen.getByLabelText(/Default Low Stock Threshold/i)).toBeDefined();
+    // Member can see MFA and not threshold
+    expect(screen.queryByLabelText(/Default Low Stock Threshold/i)).toBeNull();
     expect(screen.getByText(/Two-Factor Authentication \(TOTP\)/i)).toBeDefined();
 
     // Member CANNOT see admin integrations or cards
@@ -195,7 +195,7 @@ describe('SettingsView Component', () => {
     });
 
     // Admin can see everything
-    expect(screen.getByLabelText(/Default Low Stock Threshold/i)).toBeDefined();
+    expect(screen.queryByLabelText(/Default Low Stock Threshold/i)).toBeNull();
     expect(screen.getByLabelText(/Google Gemini API Key/i)).toBeDefined();
     expect(screen.getByText(/Email & SMTP Settings/i)).toBeDefined();
     expect(screen.getByText(/Telegram Expiry Alerts/i)).toBeDefined();
