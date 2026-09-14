@@ -22,10 +22,9 @@ describe('End-to-End System Flow', () => {
       name: 'Greek Yogurt',
       brand: 'Fage',
       category: 'Dairy',
-      quantity: 1,
+      quantity: 0,
       unit: 'pcs',
-      expiry_date: today,
-      low_stock_threshold: 2
+      expiry_date: today
     });
     expect(item1Res.status).toBe(201);
 

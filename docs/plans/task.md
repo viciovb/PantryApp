@@ -38,3 +38,4 @@
 | Task 36: Mobile Bottom Navigation & Action Hub | Done | Center floating Add button in mobile bottom bar, settings in mobile topbar, pb-24 viewport padding |
 | Task 37: Telegram Voice & Natural Language AI Assistant | Done | Voice note transcription, Gemini & OpenAI integration, unit conversions, partial decrement, zero-qty shopping buttons |
 | Task 38: Remove Running Low on Stock list from Dashboard | Done | Removed low stock items list section while preserving KPI count cards and Pantry Inventory table |
+| Task 39: Zero-Quantity Low Stock & Quick Grocery Action | Done | Zero-quantity low stock logic, Low and Grocery item buttons, Low filter KPI card, removed threshold configs |
