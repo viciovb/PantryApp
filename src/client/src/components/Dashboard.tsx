@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown, Receipt } from 'lucide-react';
-import { PantryItem, STANDARD_LOCATIONS, WasteStats } from '../types.js';
+import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown, Receipt, X } from 'lucide-react';
+import { PantryItem, STANDARD_LOCATIONS, WasteStats, WasteLog } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
 import { WasteStatsWidget } from './WasteStatsWidget.js';
 import { sortPantryItems, SortField, SortDirection } from '../utils/sorting.js';
@@ -8,7 +8,7 @@ import { CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface DashboardProps {
   items: PantryItem[];
-  defaultThreshold: number;
+  defaultThreshold?: number;
   wasteStats?: WasteStats | null;
   onUpdateQuantity: (id: number, delta: number) => void;
   onEditItem: (item: PantryItem) => void;
@@ -19,6 +19,7 @@ interface DashboardProps {
   onLogWasteOrConsumption?: (item: PantryItem) => void;
   onEditWasteLog?: (log: WasteLog) => void;
   onDeleteWasteLog?: (id: number) => void;
+  onAddToShoppingList?: (item: PantryItem) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -33,11 +34,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenReceiptScanner,
   onLogWasteOrConsumption,
   onEditWasteLog,
-  onDeleteWasteLog
+  onDeleteWasteLog,
+  onAddToShoppingList
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'low' | 'expiring'>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
@@ -62,15 +65,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
     });
   }, [items]);
 
-  // Low stock items
+  // Low stock items (quantity <= 0)
   const lowStockItems = useMemo(() => {
-    return items.filter(item => {
-      const threshold = item.low_stock_threshold !== null && item.low_stock_threshold !== undefined
-        ? item.low_stock_threshold
-        : defaultThreshold;
-      return item.quantity <= threshold;
-    }).sort((a, b) => a.quantity - b.quantity);
-  }, [items, defaultThreshold]);
+    return items.filter(item => item.quantity <= 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [items]);
 
   // Filtered inventory
   const filteredItems = useMemo(() => {
@@ -83,9 +82,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const matchesLocation = selectedLocation === 'all' || (item.location || 'Dispensa') === selectedLocation;
       const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
 
-      return matchesSearch && matchesLocation && matchesCat;
+      const matchesStatus = statusFilter === 'all' ||
+        (statusFilter === 'low' && item.quantity <= 0) ||
+        (statusFilter === 'expiring' && getExpiryStatus(item.expiry_date).isExpiringSoon);
+
+      return matchesSearch && matchesLocation && matchesCat && matchesStatus;
     });
-  }, [items, searchTerm, selectedLocation, selectedCategory]);
+  }, [items, searchTerm, selectedLocation, selectedCategory, statusFilter]);
 
   // Sorted inventory
   const sortedItems = useMemo(() => {
@@ -101,31 +104,51 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Total Items */}
-        <div className="bg-white dark:bg-slate-800/90 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center gap-4 transition-colors">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          aria-label="kpi-total"
+          className={`text-left p-5 rounded-2xl border shadow-sm flex items-center gap-4 transition-all cursor-pointer ${
+            statusFilter === 'all'
+              ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-500/60 ring-2 ring-emerald-500/20'
+              : 'bg-white dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+          }`}
+        >
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <Package className="w-6 h-6" />
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Items</p>
             <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{items.length}</p>
           </div>
-        </div>
+        </button>
 
         {/* Expiring Soon */}
-        <div className="bg-white dark:bg-slate-800/90 p-5 rounded-2xl border border-rose-100 dark:border-rose-900/40 shadow-sm flex items-center justify-between gap-4 transition-colors">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+        <div
+          className={`p-5 rounded-2xl border shadow-sm flex items-center justify-between gap-4 transition-all ${
+            statusFilter === 'expiring'
+              ? 'bg-rose-50/60 dark:bg-rose-950/40 border-rose-500/60 ring-2 ring-rose-500/20'
+              : 'bg-white dark:bg-slate-800/90 border-rose-100 dark:border-rose-900/40'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setStatusFilter(prev => prev === 'expiring' ? 'all' : 'expiring')}
+            aria-label="kpi-expiring"
+            className="flex items-center gap-4 text-left cursor-pointer flex-1"
+          >
+            <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
               <Clock className="w-6 h-6" />
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">Expiring Soon</p>
               <p className="text-2xl font-bold text-rose-900 dark:text-rose-100">{expiringItems.length}</p>
             </div>
-          </div>
+          </button>
           {expiringItems.length > 0 && (
             <button
               onClick={() => onCookWithItem()}
-              className="text-xs font-medium px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 rounded-lg transition-colors flex items-center gap-1"
+              className="text-xs font-medium px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 rounded-lg transition-colors flex items-center gap-1 shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Cook now</span>
@@ -133,18 +156,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
           )}
         </div>
 
-        {/* Running Low */}
-        <div className="bg-white dark:bg-slate-800/90 p-5 rounded-2xl border border-amber-100 dark:border-amber-900/40 shadow-sm flex items-center gap-4 transition-colors">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+        {/* Low */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter(prev => prev === 'low' ? 'all' : 'low')}
+          aria-label="kpi-low"
+          className={`text-left p-5 rounded-2xl border shadow-sm flex items-center gap-4 transition-all cursor-pointer ${
+            statusFilter === 'low'
+              ? 'bg-amber-50/60 dark:bg-amber-950/40 border-amber-500/60 ring-2 ring-amber-500/20'
+              : 'bg-white dark:bg-slate-800/90 border-amber-100 dark:border-amber-900/40 hover:border-amber-200 dark:hover:border-amber-800/60'
+          }`}
+        >
+          <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Running Low</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Low</p>
             <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">{lowStockItems.length}</p>
           </div>
-        </div>
+        </button>
       </div>
-
 
       {/* Priority Section 1: Expiring Soon */}
       {expiringItems.length > 0 && (
@@ -176,6 +207,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
                 onLogWasteOrConsumption={onLogWasteOrConsumption}
+                onAddToShoppingList={onAddToShoppingList}
               />
             ))}
           </div>
@@ -186,7 +218,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Pantry Inventory</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Pantry Inventory</h2>
+              {statusFilter !== 'all' && (
+                <span className={`text-xs px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 ${
+                  statusFilter === 'low'
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                }`}>
+                  <span>Filtered: {statusFilter.toUpperCase()}</span>
+                  <button type="button" onClick={() => setStatusFilter('all')} className="hover:opacity-75 cursor-pointer ml-0.5" title="Clear filter">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">Manage and browse all items in your kitchen</p>
           </div>
 
@@ -348,6 +394,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
                 onLogWasteOrConsumption={onLogWasteOrConsumption}
+                onAddToShoppingList={onAddToShoppingList}
               />
             ))}
           </div>

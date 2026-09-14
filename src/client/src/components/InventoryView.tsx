@@ -21,7 +21,7 @@ import { STANDARD_CATEGORIES, CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface InventoryViewProps {
   items: PantryItem[];
-  defaultThreshold: number;
+  defaultThreshold?: number;
   onUpdateQuantity: (id: number, delta: number) => void;
   onEditItem: (item: PantryItem) => void;
   onDeleteItem: (id: number) => void;
@@ -29,6 +29,7 @@ interface InventoryViewProps {
   onOpenAddModal: () => void;
   onOpenReceiptScanner?: () => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
+  onAddToShoppingList?: (item: PantryItem) => void;
 }
 
 export const InventoryView: React.FC<InventoryViewProps> = ({
@@ -40,11 +41,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onCookWithItem,
   onOpenAddModal,
   onOpenReceiptScanner,
-  onLogWasteOrConsumption
+  onLogWasteOrConsumption,
+  onAddToShoppingList
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'low' | 'expiring'>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [viewMode, setViewMode] = useState<'grid' | 'grouped'>('grouped');
@@ -66,16 +69,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         stats[cat].expiring += 1;
       }
 
-      const threshold = item.low_stock_threshold !== null && item.low_stock_threshold !== undefined
-        ? item.low_stock_threshold
-        : defaultThreshold;
-      if (item.quantity <= threshold) {
+      if (item.quantity <= 0) {
         stats[cat].lowStock += 1;
       }
     });
 
     return stats;
-  }, [items, defaultThreshold]);
+  }, [items]);
 
   // List of active categories sorted: standard categories that have items first, then any custom ones
   const availableCategories = useMemo(() => {
@@ -87,7 +87,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     return [...standardPresent, ...customPresent];
   }, [categoryStats]);
 
-  // Filter items by search term, category, and storage location
+  // Filter items by search term, category, storage location, and status
   const filteredItems = useMemo(() => {
     return items.filter(item => {
       const matchesSearch = !searchTerm.trim() ||
@@ -101,9 +101,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       const itemLocation = item.location?.trim() || 'Dispensa';
       const matchesLocation = selectedLocation === 'all' || itemLocation === selectedLocation;
 
-      return matchesSearch && matchesCategory && matchesLocation;
+      const matchesStatus = statusFilter === 'all' ||
+        (statusFilter === 'low' && item.quantity <= 0) ||
+        (statusFilter === 'expiring' && getExpiryStatus(item.expiry_date).isExpiringSoon);
+
+      return matchesSearch && matchesCategory && matchesLocation && matchesStatus;
     });
-  }, [items, searchTerm, selectedCategory, selectedLocation]);
+  }, [items, searchTerm, selectedCategory, selectedLocation, statusFilter]);
 
   // Sort filtered items
   const sortedItems = useMemo(() => {
@@ -511,6 +515,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         onDelete={onDeleteItem}
                         onCookWithThis={onCookWithItem}
                         onLogWasteOrConsumption={onLogWasteOrConsumption}
+                        onAddToShoppingList={onAddToShoppingList}
                       />
                     ))}
                   </div>
@@ -531,6 +536,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
                 onLogWasteOrConsumption={onLogWasteOrConsumption}
+                onAddToShoppingList={onAddToShoppingList}
               />
             ))}
           </div>

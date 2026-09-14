@@ -55,7 +55,7 @@ describe('Dashboard Component', () => {
     // KPI cards
     expect(screen.getByText(/Total Items/i)).toBeDefined();
     expect(screen.getAllByText(/Expiring Soon/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Running Low/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Low/i).length).toBeGreaterThan(0);
 
     // Expiring alerts & inventory items
     expect(screen.getAllByText(/Fresh Milk/i).length).toBeGreaterThan(0);
@@ -111,5 +111,45 @@ describe('Dashboard Component', () => {
       fireEvent.change(sortSelect, { target: { value: 'quantity' } });
     });
     expect(sortSelect.value).toBe('quantity');
+  });
+
+  it('filters items by Low status when clicking LOW KPI card', async () => {
+    const itemsWithZero: PantryItem[] = [
+      ...mockItems,
+      {
+        id: 3,
+        name: 'Empty Sugar',
+        brand: 'Silver Spoon',
+        category: 'Baking',
+        image_url: null,
+        quantity: 0,
+        unit: 'kg',
+        expiry_date: null,
+        low_stock_threshold: null,
+        notes: null,
+        created_at: '2026-09-01',
+        updated_at: '2026-09-01'
+      }
+    ];
+
+    render(
+      <Dashboard
+        items={itemsWithZero}
+        onUpdateQuantity={vi.fn()}
+        onEditItem={vi.fn()}
+        onDeleteItem={vi.fn()}
+        onCookWithItem={vi.fn()}
+        onOpenAddModal={vi.fn()}
+      />
+    );
+
+    // Click on Low KPI card button
+    const lowKpiCard = screen.getByRole('button', { name: /kpi-low/i });
+    await act(async () => {
+      fireEvent.click(lowKpiCard);
+    });
+
+    expect(screen.getByText('Empty Sugar')).toBeDefined();
+    expect(screen.queryByText('Cornflakes')).toBeNull();
   });
 });
