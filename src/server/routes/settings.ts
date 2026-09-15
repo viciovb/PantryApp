@@ -24,7 +24,8 @@ export const ALLOWED_SETTINGS_KEYS = new Set([
   'smtp_user',
   'smtp_pass',
   'smtp_from',
-  'theme'
+  'theme',
+  'track_quantities'
 ]);
 
 function maskSecret(val?: string): string {
@@ -54,9 +55,10 @@ function sanitizeSettingsForAdmin(settings: Record<string, string>): Record<stri
 settingsRouter.get('/', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   const all = getAllSettings();
   if (!req.user || req.user.role !== 'admin') {
-    // Non-admin can only see non-sensitive settings like threshold
+    // Non-admin can only see non-sensitive settings like threshold and track_quantities
     res.json({
-      default_low_stock_threshold: all.default_low_stock_threshold || '1'
+      default_low_stock_threshold: all.default_low_stock_threshold || '1',
+      track_quantities: all.track_quantities || 'true'
     });
     return;
   }
@@ -84,7 +86,7 @@ settingsRouter.put('/', requireAuth, (req: AuthenticatedRequest, res: Response) 
       continue; // Disallow arbitrary unknown keys
     }
     if (typeof key === 'string' && value !== undefined && value !== null) {
-      if (!isAdmin && key !== 'default_low_stock_threshold') {
+      if (!isAdmin && key !== 'default_low_stock_threshold' && key !== 'track_quantities') {
         // Skip administrative settings for non-admins
         continue;
       }

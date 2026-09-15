@@ -49,5 +49,8 @@ export function getAllSettings(): Record<string, string> {
   if (!result['alexa_api_key']) {
     result['alexa_api_key'] = getAlexaApiKey();
   }
+  if (!result['track_quantities']) {
+    result['track_quantities'] = 'true';
+  }
   return result;
 }
