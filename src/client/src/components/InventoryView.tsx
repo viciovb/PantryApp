@@ -30,6 +30,8 @@ interface InventoryViewProps {
   onOpenReceiptScanner?: () => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
   onAddToShoppingList?: (item: PantryItem) => void;
+  onToggleLow?: (item: PantryItem) => void;
+  trackQuantities?: boolean;
 }
 
 export const InventoryView: React.FC<InventoryViewProps> = ({
@@ -42,7 +44,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   onOpenAddModal,
   onOpenReceiptScanner,
   onLogWasteOrConsumption,
-  onAddToShoppingList
+  onAddToShoppingList,
+  onToggleLow,
+  trackQuantities = true
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
@@ -516,6 +520,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         onCookWithThis={onCookWithItem}
                         onLogWasteOrConsumption={onLogWasteOrConsumption}
                         onAddToShoppingList={onAddToShoppingList}
+                        onToggleLow={onToggleLow}
+                        trackQuantities={trackQuantities}
                       />
                     ))}
                   </div>
@@ -537,6 +543,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 onCookWithThis={onCookWithItem}
                 onLogWasteOrConsumption={onLogWasteOrConsumption}
                 onAddToShoppingList={onAddToShoppingList}
+                onToggleLow={onToggleLow}
+                trackQuantities={trackQuantities}
               />
             ))}
           </div>

@@ -20,6 +20,8 @@ interface DashboardProps {
   onEditWasteLog?: (log: WasteLog) => void;
   onDeleteWasteLog?: (id: number) => void;
   onAddToShoppingList?: (item: PantryItem) => void;
+  onToggleLow?: (item: PantryItem) => void;
+  trackQuantities?: boolean;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -35,7 +37,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onLogWasteOrConsumption,
   onEditWasteLog,
   onDeleteWasteLog,
-  onAddToShoppingList
+  onAddToShoppingList,
+  onToggleLow,
+  trackQuantities = true
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
@@ -208,6 +212,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onCookWithThis={onCookWithItem}
                 onLogWasteOrConsumption={onLogWasteOrConsumption}
                 onAddToShoppingList={onAddToShoppingList}
+                onToggleLow={onToggleLow}
+                trackQuantities={trackQuantities}
               />
             ))}
           </div>
@@ -395,6 +401,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onCookWithThis={onCookWithItem}
                 onLogWasteOrConsumption={onLogWasteOrConsumption}
                 onAddToShoppingList={onAddToShoppingList}
+                onToggleLow={onToggleLow}
+                trackQuantities={trackQuantities}
               />
             ))}
           </div>

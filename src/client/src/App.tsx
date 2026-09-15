@@ -175,6 +175,23 @@ function MainApp() {
     }
   };
 
+  // Toggle Low status without deleting item
+  const handleToggleLow = async (item: PantryItem) => {
+    try {
+      const isCurrentlyLow = item.quantity <= 0;
+      const targetQty = isCurrentlyLow ? 1 : 0;
+      const updated = await updateItem(item.id, { quantity: targetQty });
+      setItems(prev => prev.map(i => (i.id === item.id ? updated : i)));
+      setToast(
+        targetQty === 0
+          ? `${item.name} marked as Low / Finished`
+          : `${item.name} restored to In Stock`
+      );
+    } catch (err) {
+      console.error('Failed to toggle low status:', err);
+    }
+  };
+
   // Quantity quick update (+ / -)
   const handleUpdateQuantity = async (id: number, delta: number) => {
     const item = items.find(i => i.id === id);
@@ -470,6 +487,8 @@ function MainApp() {
             onEditWasteLog={handleOpenEditWasteLog}
             onDeleteWasteLog={handleDeleteWasteLog}
             onAddToShoppingList={handleAddToShoppingList}
+            onToggleLow={handleToggleLow}
+            trackQuantities={settings.track_quantities !== 'false'}
           />
         )}
 
@@ -488,6 +507,8 @@ function MainApp() {
             onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
             onLogWasteOrConsumption={handleOpenWasteModal}
             onAddToShoppingList={handleAddToShoppingList}
+            onToggleLow={handleToggleLow}
+            trackQuantities={settings.track_quantities !== 'false'}
           />
         )}
 
@@ -540,6 +561,7 @@ function MainApp() {
           setIsItemModalOpen(false);
           setIsReceiptScannerOpen(true);
         }}
+        trackQuantities={settings.track_quantities !== 'false'}
       />
 
       {/* Barcode Scanner Modal */}
