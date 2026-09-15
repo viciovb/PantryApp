@@ -11,6 +11,8 @@ interface ItemCardProps {
   onCookWithThis?: (item: PantryItem) => void;
   onLogWasteOrConsumption?: (item: PantryItem) => void;
   onAddToShoppingList?: (item: PantryItem) => void;
+  onToggleLow?: (item: PantryItem) => void;
+  trackQuantities?: boolean;
 }
 
 export function getExpiryStatus(expiryDateStr: string | null): {
@@ -45,16 +47,16 @@ export function getExpiryStatus(expiryDateStr: string | null): {
       label: 'Expires Today!',
       isExpiringSoon: true,
       isExpired: false,
-      colorClass: 'text-rose-700 bg-rose-50 border-rose-200 font-semibold'
+      colorClass: 'text-rose-600 bg-rose-50 border-rose-200 font-medium'
     };
   }
 
   if (diffDays === 1) {
     return {
-      label: 'Expires Tomorrow',
+      label: 'Expires Tomorrow!',
       isExpiringSoon: true,
       isExpired: false,
-      colorClass: 'text-amber-800 bg-amber-50 border-amber-200 font-semibold'
+      colorClass: 'text-rose-600 bg-rose-50 border-rose-200 font-medium'
     };
   }
 
@@ -62,6 +64,15 @@ export function getExpiryStatus(expiryDateStr: string | null): {
     return {
       label: 'Expires in 2 days',
       isExpiringSoon: true,
+      isExpired: false,
+      colorClass: 'text-amber-700 bg-amber-50 border-amber-200 font-medium'
+    };
+  }
+
+  if (diffDays <= 7) {
+    return {
+      label: `Expires in ${diffDays} days`,
+      isExpiringSoon: false,
       isExpired: false,
       colorClass: 'text-amber-800 bg-amber-50 border-amber-200'
     };
@@ -82,10 +93,20 @@ export const ItemCard: React.FC<ItemCardProps> = ({
   onDelete,
   onCookWithThis,
   onLogWasteOrConsumption,
-  onAddToShoppingList
+  onAddToShoppingList,
+  onToggleLow,
+  trackQuantities = true
 }) => {
   const isLow = item.quantity <= 0;
   const expiryStatus = getExpiryStatus(item.expiry_date);
+
+  const handleLowClick = () => {
+    if (onToggleLow) {
+      onToggleLow(item);
+    } else {
+      onUpdateQuantity(item.id, -item.quantity);
+    }
+  };
 
   return (
     <div className="bg-white dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col justify-between group">
@@ -159,38 +180,39 @@ export const ItemCard: React.FC<ItemCardProps> = ({
       <div className="pt-3 border-t border-slate-100 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
         {/* Quantity Controls & Low button */}
         <div className="flex items-center gap-1.5">
-          <div className="flex items-center bg-slate-100 dark:bg-slate-700/60 rounded-lg p-0.5">
-            <button
-              onClick={() => onUpdateQuantity(item.id, -1)}
-              disabled={item.quantity <= 0}
-              className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition-colors"
-              title="Decrease quantity by 1"
-            >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
-            <span className="px-2 text-xs font-bold text-slate-800 dark:text-slate-100 min-w-12 text-center">
-              {item.quantity} <span className="font-normal text-[11px] text-slate-500 dark:text-slate-400">{item.unit}</span>
-            </span>
-            <button
-              onClick={() => onUpdateQuantity(item.id, 1)}
-              className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors"
-              title="Increase quantity by 1"
-              aria-label="+1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          {trackQuantities && (
+            <div className="flex items-center bg-slate-100 dark:bg-slate-700/60 rounded-lg p-0.5">
+              <button
+                onClick={() => onUpdateQuantity(item.id, -1)}
+                disabled={item.quantity <= 0}
+                className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 disabled:opacity-30 transition-colors"
+                title="Decrease quantity by 1"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="px-2 text-xs font-bold text-slate-800 dark:text-slate-100 min-w-12 text-center">
+                {item.quantity} <span className="font-normal text-[11px] text-slate-500 dark:text-slate-400">{item.unit}</span>
+              </span>
+              <button
+                onClick={() => onUpdateQuantity(item.id, 1)}
+                className="p-1 rounded-md hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors"
+                title="Increase quantity by 1"
+                aria-label="+1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
-            onClick={() => onUpdateQuantity(item.id, -item.quantity)}
-            disabled={item.quantity <= 0}
-            className={`px-2 py-1 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1 ${
-              item.quantity <= 0
-                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 opacity-60 cursor-default'
+            onClick={handleLowClick}
+            className={`px-2 py-1 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1 cursor-pointer ${
+              isLow
+                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700'
                 : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
             }`}
-            title="Mark as Low / Finished (sets quantity to 0)"
+            title={isLow ? "Item is Low / Finished. Click to mark In Stock." : "Mark as Low / Finished"}
             aria-label="Low"
           >
             Low

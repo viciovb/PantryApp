@@ -12,6 +12,7 @@ interface ItemFormModalProps {
   onSave: (data: CreateItemInput) => Promise<void> | void;
   onOpenScanner?: () => void;
   onOpenReceiptScanner?: () => void;
+  trackQuantities?: boolean;
 }
 
 
@@ -52,7 +53,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   onClose,
   onSave,
   onOpenScanner,
-  onOpenReceiptScanner
+  onOpenReceiptScanner,
+  trackQuantities = true
 }) => {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [name, setName] = useState('');
@@ -247,7 +249,10 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       return;
     }
 
-    const parsedQty = typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1;
+    const parsedQty = trackQuantities
+      ? (typeof quantity === 'number' ? quantity : parseFloat(quantity) || 1)
+      : (item ? item.quantity : 1);
+    const finalUnit = trackQuantities ? (unit || 'pcs') : (item ? item.unit : 'pcs');
 
     setIsSaving(true);
     setError(null);
@@ -261,7 +266,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         location: location.trim() || 'Dispensa',
         image_url: imageUrl.trim() || null,
         quantity: parsedQty,
-        unit: unit || 'pcs',
+        unit: finalUnit,
         expiry_date: expiryDate || null,
         low_stock_threshold: null,
         notes: notes.trim() || null
@@ -536,40 +541,42 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           </div>
 
           {/* Quantity & Unit */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="quantity" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                Quantity *
-              </label>
-              <input
-                id="quantity"
-                type="number"
-                step="any"
-                min="0"
-                required
-                value={quantity}
-                onChange={e => setQuantity(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
-              />
+          {trackQuantities && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="quantity" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                  Quantity *
+                </label>
+                <input
+                  id="quantity"
+                  type="number"
+                  step="any"
+                  min="0"
+                  required
+                  value={quantity}
+                  onChange={e => setQuantity(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="unit" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
+                  Unit *
+                </label>
+                <select
+                  id="unit"
+                  value={unit}
+                  onChange={e => setUnit(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
+                >
+                  {COMMON_UNITS.map(u => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div>
-              <label htmlFor="unit" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                Unit *
-              </label>
-              <select
-                id="unit"
-                value={unit}
-                onChange={e => setUnit(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
-              >
-                {COMMON_UNITS.map(u => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          )}
 
           {/* Expiry Date + Shortcut buttons */}
           <div>
