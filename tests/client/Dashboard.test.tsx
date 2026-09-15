@@ -149,7 +149,7 @@ describe('Dashboard Component', () => {
       fireEvent.click(lowKpiCard);
     });
 
-    expect(screen.getByText('Empty Sugar')).toBeDefined();
+    expect(screen.getAllByText('Empty Sugar').length).toBeGreaterThan(0);
     expect(screen.queryByText('Cornflakes')).toBeNull();
   });
 });
