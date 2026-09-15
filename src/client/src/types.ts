@@ -160,6 +160,7 @@ export interface AppSettings {
   telegram_last_alert_at?: string;
   alexa_api_key?: string;
   alexa_enabled?: string;
+  track_quantities?: string;
   [key: string]: string | undefined;
 }
 

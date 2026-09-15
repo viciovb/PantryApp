@@ -217,6 +217,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onRestoreComplete
 }) => {
   const [defaultThreshold, setDefaultThreshold] = useState('1');
+  const [trackQuantities, setTrackQuantities] = useState(settings.track_quantities !== 'false');
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [openaiApiKey, setOpenaiApiKey] = useState('');
@@ -422,6 +423,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     if (settings) {
       setDefaultThreshold(settings.default_low_stock_threshold || '1');
+      setTrackQuantities(settings.track_quantities !== 'false');
       setGeminiApiKey(settings.gemini_api_key || '');
       setOpenaiApiKey(settings.openai_api_key || '');
       setAiProvider((settings.ai_provider as 'gemini' | 'openai') || 'gemini');
@@ -500,6 +502,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       await onSaveSettings({
         ...settings,
         default_low_stock_threshold: defaultThreshold,
+        track_quantities: trackQuantities ? 'true' : 'false',
         gemini_api_key: geminiApiKey.trim(),
         openai_api_key: openaiApiKey.trim(),
         ai_provider: aiProvider,
@@ -1289,6 +1292,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
 
         <div className="space-y-4">
+          {/* Track Product Quantities Toggle */}
+          <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-700/60">
+            <div className="max-w-xl pr-4">
+              <label htmlFor="track-quantities-toggle" className="text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 block cursor-pointer">
+                Track Product Quantities
+              </label>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                When enabled, items track specific amounts and units (e.g., 1 pcs, 300 g). When disabled, the pantry functions as a simple inventory checklist without quantities.
+              </p>
+            </div>
+            <input
+              id="track-quantities-toggle"
+              type="checkbox"
+              checked={trackQuantities}
+              onChange={e => setTrackQuantities(e.target.checked)}
+              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 cursor-pointer shrink-0"
+            />
+          </div>
 
           {/* Gemini API Key (Admin Only) */}
           {isAdmin && (
