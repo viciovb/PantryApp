@@ -167,7 +167,7 @@ function MainApp() {
       setItems(prev => prev.filter(i => i.id !== deleteModalItem.id));
       const updatedList = await fetchShoppingList();
       setShoppingList(Array.isArray(updatedList) ? updatedList : []);
-      showToast(`${deleteModalItem.name} aggiunto alla spesa ed eliminato`);
+      showToast(`${deleteModalItem.name} added to shopping list and removed from pantry`);
     } catch (err) {
       console.error('Failed to delete item with shopping list:', err);
     } finally {
@@ -181,7 +181,7 @@ function MainApp() {
     try {
       await deleteItem(deleteModalItem.id);
       setItems(prev => prev.filter(i => i.id !== deleteModalItem.id));
-      showToast(`${deleteModalItem.name} eliminato`);
+      showToast(`${deleteModalItem.name} removed from pantry`);
     } catch (err) {
       console.error('Failed to delete item:', err);
     } finally {

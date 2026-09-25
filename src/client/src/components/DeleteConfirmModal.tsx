@@ -32,17 +32,17 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <h3 id="delete-dialog-title" className="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
-              Elimina Prodotto
+              Delete Item
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Stai per rimuovere questo elemento dalla dispensa.
+              You are about to remove this item from your pantry.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg transition-colors cursor-pointer"
-            aria-label="Chiudi"
+            aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
@@ -50,7 +50,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 
         <div className="bg-slate-50 dark:bg-slate-700/40 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-700">
           <p className="text-sm text-slate-700 dark:text-slate-200">
-            Vuoi inserire <span className="font-semibold text-slate-900 dark:text-white underline decoration-emerald-500 underline-offset-2">{itemName}</span> nella lista della spesa prima di eliminarlo?
+            Do you want to add <span className="font-semibold text-slate-900 dark:text-white underline decoration-emerald-500 underline-offset-2">{itemName}</span> to your shopping list before deleting it?
           </p>
         </div>
 
@@ -61,7 +61,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
-            <span>Aggiungi alla Spesa ed Elimina</span>
+            <span>Add to Shopping List &amp; Delete</span>
           </button>
 
           <button
@@ -70,7 +70,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             className="w-full py-2.5 px-4 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 dark:bg-slate-700/60 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Trash2 className="w-4 h-4 text-rose-500" />
-            <span>Elimina soltanto</span>
+            <span>Delete Only</span>
           </button>
 
           <button
@@ -78,7 +78,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             onClick={onClose}
             className="w-full py-2 px-4 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-medium transition-colors cursor-pointer mt-1"
           >
-            Annulla
+            Cancel
           </button>
         </div>
       </div>

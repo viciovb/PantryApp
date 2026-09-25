@@ -33,10 +33,10 @@ describe('DeleteConfirmModal Component', () => {
     );
 
     expect(screen.getByText(/Latte Intero/i)).toBeDefined();
-    expect(screen.getByText(/lista della spesa/i)).toBeDefined();
-    expect(screen.getByRole('button', { name: /Aggiungi alla Spesa ed Elimina/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /Elimina soltanto/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /Annulla/i })).toBeDefined();
+    expect(screen.getByText(/Do you want to add/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Add to Shopping List & Delete/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Delete Only/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Cancel/i })).toBeDefined();
   });
 
   it('calls onConfirmWithShoppingList when clicking primary action', () => {
@@ -51,7 +51,7 @@ describe('DeleteConfirmModal Component', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Aggiungi alla Spesa ed Elimina/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Add to Shopping List & Delete/i }));
     expect(handleAddAndDel).toHaveBeenCalledTimes(1);
   });
 
@@ -67,7 +67,7 @@ describe('DeleteConfirmModal Component', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Elimina soltanto/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Delete Only/i }));
     expect(handleDeleteOnly).toHaveBeenCalledTimes(1);
   });
 
@@ -83,7 +83,7 @@ describe('DeleteConfirmModal Component', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Annulla/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -77,23 +77,23 @@ describe('App Delete Confirmation Flow', () => {
     });
 
     // Modal appears
-    expect(screen.getByText('Elimina Prodotto')).toBeDefined();
-    expect(screen.getByText(/Vuoi inserire/i)).toBeDefined();
+    expect(screen.getByText('Delete Item')).toBeDefined();
+    expect(screen.getByText(/Do you want to add/i)).toBeDefined();
 
     // Click cancel
-    const cancelBtn = screen.getByRole('button', { name: 'Annulla' });
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
     await act(async () => {
       fireEvent.click(cancelBtn);
     });
 
     // Modal disappears and no delete happened
-    expect(screen.queryByText('Elimina Prodotto')).toBeNull();
+    expect(screen.queryByText('Delete Item')).toBeNull();
     expect(deleteCalls.length).toBe(0);
     expect(shoppingCalls.length).toBe(0);
     expect(screen.getByText('Pasta Penne')).toBeDefined();
   });
 
-  it('deletes item and adds to shopping list when choosing "Aggiungi alla Spesa ed Elimina"', async () => {
+  it('deletes item and adds to shopping list when choosing "Add to Shopping List & Delete"', async () => {
     await act(async () => {
       render(<App />);
     });
@@ -105,7 +105,7 @@ describe('App Delete Confirmation Flow', () => {
       fireEvent.click(deleteBtn);
     });
 
-    const addAndDelBtn = screen.getByRole('button', { name: /Aggiungi alla Spesa ed Elimina/i });
+    const addAndDelBtn = screen.getByRole('button', { name: /Add to Shopping List & Delete/i });
     await act(async () => {
       fireEvent.click(addAndDelBtn);
     });
@@ -122,7 +122,7 @@ describe('App Delete Confirmation Flow', () => {
     expect(screen.queryByText('Pasta Penne')).toBeNull();
   });
 
-  it('deletes item without adding to shopping list when choosing "Elimina soltanto"', async () => {
+  it('deletes item without adding to shopping list when choosing "Delete Only"', async () => {
     await act(async () => {
       render(<App />);
     });
@@ -134,7 +134,7 @@ describe('App Delete Confirmation Flow', () => {
       fireEvent.click(deleteBtn);
     });
 
-    const delOnlyBtn = screen.getByRole('button', { name: /Elimina soltanto/i });
+    const delOnlyBtn = screen.getByRole('button', { name: /Delete Only/i });
     await act(async () => {
       fireEvent.click(delOnlyBtn);
     });
