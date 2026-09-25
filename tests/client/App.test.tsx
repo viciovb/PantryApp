@@ -344,12 +344,12 @@ describe('App Shell & Navigation', () => {
       fireEvent.click(deleteBtn);
     });
 
-    const addAndDelBtn = screen.getByRole('button', { name: /Aggiungi alla Spesa ed Elimina/i });
+    const addAndDelBtn = screen.getByRole('button', { name: /Add to Shopping List & Delete/i });
     await act(async () => {
       fireEvent.click(addAndDelBtn);
     });
 
     expect(shoppingPostCount).toBe(1);
-    expect(screen.getByText(/Olive Oil aggiunto alla spesa ed eliminato/i)).toBeDefined();
+    expect(screen.getByText(/Olive Oil added to shopping list and removed from pantry/i)).toBeDefined();
   });
 });
