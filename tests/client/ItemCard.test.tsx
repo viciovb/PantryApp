@@ -24,7 +24,7 @@ describe('ItemCard Component', () => {
     updated_at: '2026-09-01'
   };
 
-  it('renders item details, quantity, and actions', () => {
+  it('renders item details, clean name, and Low/Delete buttons', () => {
     render(
       <ItemCard
         item={sampleItem}
@@ -32,18 +32,15 @@ describe('ItemCard Component', () => {
         onUpdateQuantity={vi.fn()}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
-        onAddToShoppingList={vi.fn()}
       />
     );
 
     expect(screen.getByText('Pasta Spaghetti')).toBeDefined();
-    expect(screen.getByText('3')).toBeDefined();
-    expect(screen.getByText('packs')).toBeDefined();
     expect(screen.getByRole('button', { name: /low/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /grocery/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeDefined();
   });
 
-  it('calls onUpdateQuantity with delta to zero when Low button is clicked', () => {
+  it('calls onUpdateQuantity with delta to zero when Low button is clicked and onToggleLow not provided', () => {
     const handleUpdateQuantity = vi.fn();
     render(
       <ItemCard
@@ -62,25 +59,6 @@ describe('ItemCard Component', () => {
     expect(handleUpdateQuantity).toHaveBeenCalledWith(10, -3);
   });
 
-  it('calls onAddToShoppingList when Grocery button is clicked', () => {
-    const handleAddToShoppingList = vi.fn();
-    render(
-      <ItemCard
-        item={sampleItem}
-        defaultThreshold={1}
-        onUpdateQuantity={vi.fn()}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onAddToShoppingList={handleAddToShoppingList}
-      />
-    );
-
-    const groceryBtn = screen.getByRole('button', { name: /grocery/i });
-    fireEvent.click(groceryBtn);
-
-    expect(handleAddToShoppingList).toHaveBeenCalledWith(sampleItem);
-  });
-
   it('displays Low badge when quantity is 0', () => {
     const zeroItem: PantryItem = { ...sampleItem, quantity: 0 };
     render(
@@ -94,6 +72,5 @@ describe('ItemCard Component', () => {
     );
 
     expect(screen.getAllByText(/low/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/min:/i)).toBeNull();
   });
 });

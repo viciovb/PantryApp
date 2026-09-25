@@ -24,7 +24,7 @@ describe('ItemCard Quantities Support', () => {
     updated_at: '2026-09-01'
   };
 
-  it('hides +/- and unit when trackQuantities is false', () => {
+  it('renders only Low and Delete buttons regardless of trackQuantities', () => {
     const handleToggleLow = vi.fn();
     render(
       <ItemCard
@@ -35,26 +35,24 @@ describe('ItemCard Quantities Support', () => {
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         onToggleLow={handleToggleLow}
-        onAddToShoppingList={vi.fn()}
       />
     );
 
     // No + or - buttons
     expect(screen.queryByTitle(/Increase quantity by 1/i)).toBeNull();
     expect(screen.queryByTitle(/Decrease quantity by 1/i)).toBeNull();
-    expect(screen.queryByText('packs')).toBeNull();
 
-    // Has Low button and Grocery button
+    // Has Low button and Delete button
     const lowBtn = screen.getByRole('button', { name: /low/i });
     expect(lowBtn).toBeDefined();
-    expect(screen.getByRole('button', { name: /grocery/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeDefined();
 
     // Clicking Low button invokes onToggleLow
     fireEvent.click(lowBtn);
     expect(handleToggleLow).toHaveBeenCalledWith(sampleItem);
   });
 
-  it('calls onToggleLow when provided even when trackQuantities is true', () => {
+  it('calls onToggleLow when Low button is clicked', () => {
     const handleToggleLow = vi.fn();
     render(
       <ItemCard
@@ -67,9 +65,6 @@ describe('ItemCard Quantities Support', () => {
         onToggleLow={handleToggleLow}
       />
     );
-
-    expect(screen.getByTitle(/Increase quantity by 1/i)).toBeDefined();
-    expect(screen.getByText('packs')).toBeDefined();
 
     const lowBtn = screen.getByRole('button', { name: /low/i });
     fireEvent.click(lowBtn);
