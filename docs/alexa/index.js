@@ -4,28 +4,83 @@
  * Permette di aggiungere prodotti alla lista della spesa vocalmente tramite Amazon Echo
  * */
 const Alexa = require('ask-sdk-core');
+const https = require('https');
+const http = require('http');
+const dns = require('dns');
+
+// Forza la risoluzione DNS a preferire sempre IPv4 (evita stalli su record AAAA in Lambda)
+if (dns.setDefaultResultOrder) {
+  dns.setDefaultResultOrder('ipv4first');
+}
 
 // CONFIGURAZIONE: Inserisci qui l'URL di Tailscale Funnel della tua VM e la chiave API generata in Impostazioni
 const PANTRY_URL = process.env.PANTRY_URL || 'https://<tua-vm>.ts.net/api/alexa/shopping-list';
 const ALEXA_API_KEY = process.env.ALEXA_API_KEY || '<INSERISCI_QUI_LA_TUA_CHIAVE_API>';
 
 // Funzione helper per chiamare l'API di Pantry App
-async function aggiungiProdottoPantry(prodotto) {
-  const response = await fetch(PANTRY_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ALEXA_API_KEY
-    },
-    body: JSON.stringify({ item: prodotto })
+function aggiungiProdottoPantry(prodotto) {
+  return new Promise((resolve, reject) => {
+    try {
+      const parsedUrl = new URL(PANTRY_URL);
+      const isHttps = parsedUrl.protocol === 'https:';
+      const client = isHttps ? https : http;
+      const postData = JSON.stringify({ item: prodotto });
+
+      // In Node.js family: 4 va passato nell'Agent per forzare IPv4 a livello socket
+      const agent = isHttps
+        ? new https.Agent({ family: 4, keepAlive: false })
+        : new http.Agent({ family: 4, keepAlive: false });
+
+      const options = {
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port || (isHttps ? 443 : 80),
+        path: parsedUrl.pathname + parsedUrl.search,
+        method: 'POST',
+        agent: agent,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(postData),
+          'x-api-key': ALEXA_API_KEY
+        },
+        timeout: 2500 // Max 2.5s per rientrare prima del timeout di 3s di AWS Lambda
+      };
+
+      const req = client.request(options, (res) => {
+        let responseBody = '';
+        res.on('data', (chunk) => { responseBody += chunk; });
+        res.on('end', () => {
+          try {
+            const parsed = JSON.parse(responseBody);
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              resolve(parsed);
+            } else {
+              reject(new Error(parsed.error || ('Errore HTTP ' + res.statusCode)));
+            }
+          } catch (e) {
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              resolve({ message: responseBody });
+            } else {
+              reject(new Error('Errore HTTP ' + res.statusCode));
+            }
+          }
+        });
+      });
+
+      req.on('error', (err) => {
+        reject(err);
+      });
+
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('Timeout connessione alla Dispensa (superati 2.5s)'));
+      });
+
+      req.write(postData);
+      req.end();
+    } catch (err) {
+      reject(err);
+    }
   });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || `Errore HTTP ${response.status}`);
-  }
-
-  return await response.json();
 }
 
 const LaunchRequestHandler = {
@@ -129,12 +184,24 @@ const ErrorHandler = {
     return true;
   },
   handle(handlerInput, error) {
-    console.log(`Errore gestito: ${error.message}`);
+    console.error('ERRORE LAMBDA GESTITO:', error);
     const speakOutput = 'Scusa, si è verificato un errore momentaneo. Riprova tra poco.';
     return handlerInput.responseBuilder
       .speak(speakOutput)
       .reprompt(speakOutput)
       .getResponse();
+  }
+};
+
+const LoggingRequestInterceptor = {
+  process(handlerInput) {
+    console.log('REQUEST ENVELOPE:', JSON.stringify(handlerInput.requestEnvelope));
+  }
+};
+
+const LoggingResponseInterceptor = {
+  process(handlerInput, response) {
+    console.log('RESPONSE BUILDER:', JSON.stringify(response));
   }
 };
 
@@ -150,4 +217,6 @@ exports.handler = Alexa.SkillBuilders.custom()
   .addErrorHandlers(
     ErrorHandler
   )
+  .addRequestInterceptors(LoggingRequestInterceptor)
+  .addResponseInterceptors(LoggingResponseInterceptor)
   .lambda();

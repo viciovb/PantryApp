@@ -83,6 +83,11 @@ const getAlexaLambdaCode = (endpointUrl: string, apiKey: string) => `/* Skill Al
 const Alexa = require('ask-sdk-core');
 const https = require('https');
 const http = require('http');
+const dns = require('dns');
+
+if (dns.setDefaultResultOrder) {
+  dns.setDefaultResultOrder('ipv4first');
+}
 
 const PANTRY_URL = '${endpointUrl}';
 const ALEXA_API_KEY = '${apiKey}';
@@ -95,17 +100,22 @@ function aggiungiProdottoPantry(prodotto) {
       const client = isHttps ? https : http;
       const postData = JSON.stringify({ item: prodotto });
 
+      const agent = isHttps
+        ? new https.Agent({ family: 4, keepAlive: false })
+        : new http.Agent({ family: 4, keepAlive: false });
+
       const options = {
         hostname: parsedUrl.hostname,
         port: parsedUrl.port || (isHttps ? 443 : 80),
         path: parsedUrl.pathname + parsedUrl.search,
         method: 'POST',
+        agent: agent,
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(postData),
           'x-api-key': ALEXA_API_KEY
         },
-        timeout: 7000
+        timeout: 2500
       };
 
       const req = client.request(options, (res) => {
