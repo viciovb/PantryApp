@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown, Receipt, X } from 'lucide-react';
-import { PantryItem, STANDARD_LOCATIONS } from '../types.js';
+import { PantryItem } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
 import { sortPantryItems, SortField, SortDirection } from '../utils/sorting.js';
 
@@ -32,7 +32,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   trackQuantities = true
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedLocation, setSelectedLocation] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'low' | 'expiring'>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -63,15 +62,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
         (item.brand && item.brand.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (item.barcode && item.barcode.includes(searchTerm));
 
-      const matchesLocation = selectedLocation === 'all' || (item.location || 'Dispensa') === selectedLocation;
-
       const matchesStatus = statusFilter === 'all' ||
         (statusFilter === 'low' && item.quantity <= 0) ||
         (statusFilter === 'expiring' && getExpiryStatus(item.expiry_date).isExpiringSoon);
 
-      return matchesSearch && matchesLocation && matchesStatus;
+      return matchesSearch && matchesStatus;
     });
-  }, [items, searchTerm, selectedLocation, statusFilter]);
+  }, [items, searchTerm, statusFilter]);
 
   // Sorted inventory
   const sortedItems = useMemo(() => {
@@ -353,47 +350,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
 
           </div>
-        </div>
-
-        {/* Storage Location Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 pb-1">
-          <button
-            type="button"
-            onClick={() => setSelectedLocation('all')}
-            className={`text-xs px-3 py-1 rounded-xl border transition-colors flex items-center gap-1.5 font-medium ${
-              selectedLocation === 'all'
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-            }`}
-          >
-            <span>🏠</span>
-            <span>All Zones ({items.length})</span>
-          </button>
-          {STANDARD_LOCATIONS.map(loc => {
-            const count = items.filter(i => (i.location || 'Dispensa') === loc.id).length;
-            return (
-              <button
-                key={loc.id}
-                type="button"
-                onClick={() => setSelectedLocation(selectedLocation === loc.id ? 'all' : loc.id)}
-                className={`text-xs px-2.5 py-1 rounded-xl border transition-colors flex items-center gap-1.5 ${
-                  selectedLocation === loc.id
-                    ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-                }`}
-              >
-                <span>{loc.icon}</span>
-                <span>{loc.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  selectedLocation === loc.id
-                    ? 'bg-emerald-700 text-emerald-100'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                }`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
         </div>
 
         {/* Grid or Empty state */}

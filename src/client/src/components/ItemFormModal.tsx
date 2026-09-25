@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2, Receipt } from 'lucide-react';
-import { PantryItem, CreateItemInput, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
+import { PantryItem, CreateItemInput } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
 import { CameraCaptureModal } from './CameraCaptureModal.js';
 
@@ -420,36 +420,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               placeholder="https://..."
               className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
             />
-          </div>
-
-          {/* Storage Location: Frigo, Freezer, Dispensa, Cantina */}
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
-              Storage Location
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {STANDARD_LOCATIONS.map(loc => {
-                const isSelected = (location || 'Dispensa') === loc.id;
-                return (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    onClick={() => {
-                      setLocation(loc.id);
-                      setLocationManuallySet(true);
-                    }}
-                    className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border ${
-                      isSelected
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                        : 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <span>{loc.icon}</span>
-                    <span>{loc.label}</span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Quantity & Unit */}

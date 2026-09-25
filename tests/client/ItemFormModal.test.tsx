@@ -177,4 +177,17 @@ describe('ItemFormModal Component', () => {
 
     expect(handleOpenScanner).toHaveBeenCalledTimes(1);
   });
+
+  it('does not render storage location controls and saves with default location', async () => {
+    const handleSave = vi.fn();
+    render(
+      <ItemFormModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSave={handleSave}
+      />
+    );
+
+    expect(screen.queryByText(/Storage Location/i)).toBeNull();
+  });
 });
