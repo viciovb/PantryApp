@@ -105,76 +105,71 @@ export const ItemCard: React.FC<ItemCardProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col justify-between group">
-      {/* Clickable Card Body to Edit */}
+    <div className="bg-white dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-md transition-shadow p-3.5 flex items-center justify-between gap-3 group">
+      {/* Clickable Product Info (Image + Details + Status) */}
       <div 
         onClick={() => onEdit(item)}
-        className="cursor-pointer"
+        className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
         title="Click to edit item details"
       >
-        {/* Image & Clean Name */}
-        <div className="flex items-start gap-3 mb-3">
-          {item.image_url ? (
-            <img
-              src={item.image_url}
-              alt={item.name}
-              className="w-14 h-14 object-contain rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-700 shrink-0"
-              onError={(e) => {
-                // Fallback to placeholder on broken image
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          ) : (
-            <div className="w-14 h-14 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/60">
-              <Package className="w-6 h-6" />
-            </div>
+        {item.image_url ? (
+          <img
+            src={item.image_url}
+            alt={item.name}
+            className="w-14 h-14 object-contain rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-700 shrink-0"
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+          />
+        ) : (
+          <div className="w-14 h-14 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/60">
+            <Package className="w-6 h-6" />
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title={item.name}>
+            {item.name}
+          </h3>
+
+          {item.notes && (
+            <p className="text-xs text-slate-400 dark:text-slate-500 italic mt-0.5 truncate">{item.notes}</p>
           )}
 
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 mt-0.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors" title={item.name}>
-              {item.name}
-            </h3>
+          {/* Status Indicators */}
+          <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs">
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${expiryStatus.colorClass}`}>
+              <Clock className="w-3 h-3" />
+              <span>{expiryStatus.label}</span>
+            </span>
 
-            {item.notes && (
-              <p className="text-xs text-slate-400 dark:text-slate-500 italic mt-0.5 truncate">{item.notes}</p>
+            {isLow && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 font-medium">
+                <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                <span>Low</span>
+              </span>
             )}
           </div>
         </div>
-
-        {/* Status Indicators */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-3 text-xs">
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${expiryStatus.colorClass}`}>
-            <Clock className="w-3 h-3" />
-            <span>{expiryStatus.label}</span>
-          </span>
-
-          {isLow && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 font-medium">
-              <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-              <span>Low</span>
-            </span>
-          )}
-        </div>
       </div>
 
-      {/* Only Two Action Buttons: Low & Delete */}
-      <div className="pt-3 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
+      {/* Large Action Icons Beside Product: Low & Delete */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             handleLowClick();
           }}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
+          className={`w-11 h-11 rounded-xl transition-all flex items-center justify-center cursor-pointer border ${
             isLow
-              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700'
-              : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+              ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 border-amber-300 dark:border-amber-700 shadow-sm'
+              : 'bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/60 dark:hover:bg-amber-950/40 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 border-slate-200 dark:border-slate-700 hover:border-amber-300'
           }`}
           title={isLow ? "Item is Low / Finished. Click to mark In Stock." : "Mark as Low / Finished"}
           aria-label="Low"
         >
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          <span>Low</span>
+          <AlertTriangle className="w-6 h-6" />
         </button>
 
         <button
@@ -183,11 +178,11 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             e.stopPropagation();
             onDelete(item.id);
           }}
-          className="p-1.5 text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+          className="w-11 h-11 rounded-xl transition-all flex items-center justify-center cursor-pointer border bg-slate-50 hover:bg-rose-50 dark:bg-slate-700/60 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800"
           title="Delete Item"
           aria-label="Delete"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="w-6 h-6" />
         </button>
       </div>
     </div>
