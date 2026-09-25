@@ -143,7 +143,10 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setQuantity(item.quantity ?? 1);
       setUnit(item.unit || 'pcs');
       setExpiryDate(item.expiry_date || '');
-      setNotes(item.notes || '');
+      const rawNotes = item.notes || '';
+      const isPurchaseNote = rawNotes.toLowerCase().trim().startsWith('purchased at') ||
+                             rawNotes.toLowerCase().trim().startsWith('purchases at');
+      setNotes(isPurchaseNote ? '' : rawNotes);
       setLocationManuallySet(Boolean(item.location && item.id > 0));
     } else {
       setName('');

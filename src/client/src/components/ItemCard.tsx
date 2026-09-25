@@ -86,6 +86,12 @@ export function getExpiryStatus(expiryDateStr: string | null): {
   };
 }
 
+function isPurchaseNote(note?: string | null): boolean {
+  if (!note) return false;
+  const n = note.toLowerCase().trim();
+  return n.startsWith('purchased at') || n.startsWith('purchases at');
+}
+
 export const ItemCard: React.FC<ItemCardProps> = ({
   item,
   onUpdateQuantity,
@@ -132,7 +138,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             {item.name}
           </h3>
 
-          {item.notes && (
+          {item.notes && !isPurchaseNote(item.notes) && (
             <p className="text-xs text-slate-400 dark:text-slate-500 italic mt-0.5 truncate">{item.notes}</p>
           )}
 

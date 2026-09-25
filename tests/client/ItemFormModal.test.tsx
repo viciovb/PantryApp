@@ -190,4 +190,36 @@ describe('ItemFormModal Component', () => {
 
     expect(screen.queryByText(/Storage Location/i)).toBeNull();
   });
+
+  it('clears "Purchased at..." from notes input when editing item while keeping notes field', () => {
+    const itemWithPurchaseNote = {
+      id: 5,
+      name: 'Orange Juice',
+      quantity: 1,
+      unit: 'l',
+      category: 'Pantry',
+      location: 'Dispensa',
+      brand: null,
+      barcode: null,
+      image_url: null,
+      expiry_date: null,
+      low_stock_threshold: null,
+      notes: 'Purchased at Morrison',
+      created_at: '2026-09-01',
+      updated_at: '2026-09-01'
+    };
+
+    render(
+      <ItemFormModal
+        isOpen={true}
+        item={itemWithPurchaseNote}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    const notesInput = screen.getByLabelText(/Notes/i) as HTMLTextAreaElement;
+    expect(notesInput).toBeDefined();
+    expect(notesInput.value).toBe('');
+  });
 });

@@ -72,6 +72,13 @@ export function getDatabase(dbPath?: string): DatabaseSync {
     // ignore
   }
 
+  // Auto-migration: clean up legacy "Purchased at..." or "Purchases at..." notes
+  try {
+    db.prepare("UPDATE items SET notes = NULL WHERE notes LIKE 'Purchased at%' OR notes LIKE 'Purchases at%'").run();
+  } catch {
+    // ignore
+  }
+
   currentDb = db;
   return db;
 }

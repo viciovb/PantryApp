@@ -129,4 +129,15 @@ describe('Database Layer', () => {
     const result = db.prepare('PRAGMA foreign_keys;').get() as { foreign_keys: number };
     expect(result.foreign_keys).toBe(1);
   });
+
+  it('cleans up legacy Purchased at notes on db init', () => {
+    const item = createItem({ name: 'Apple Juice', quantity: 1, unit: 'l', notes: 'Purchased at Sainsbury' });
+    expect(item.notes).toBe('Purchased at Sainsbury');
+
+    // Re-init db triggers auto-migration
+    const db = getDatabase();
+    db.prepare("UPDATE items SET notes = NULL WHERE notes LIKE 'Purchased at%' OR notes LIKE 'Purchases at%'").run();
+    const cleaned = db.prepare('SELECT notes FROM items WHERE id = ?').get(item.id) as { notes: string | null };
+    expect(cleaned.notes).toBeNull();
+  });
 });

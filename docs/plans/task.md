@@ -42,3 +42,4 @@
 | Task 40: Quantity Toggle & Interactive Dashboard Lists | Done | Settings toggle for product quantities, fix low counter on item card, and interactive KPI lists with grocery button |
 | Task 41: App Simplification: Remove Food Waste, Unify Categories, Clean ItemCard & Delete Confirmation Modal | Done | Clean ItemCard with Low/Delete only, DeleteConfirmModal, categories unified to Pantry, waste UI removed, 56/56 tests passing |
 | Task 42: App Cleanup: Large Action Icons, Storage Location Removal & English Localization | Done | Redesigned ItemCard with large Low/Delete icons beside product, removed location from edit modal & dashboard, translated delete dialog to English, 56/56 test suites passing |
+| Task 43: Clear Purchased At Notes and Preserve Notes Field | Done | Filter out Purchased at notes from card, clear from edit modal while preserving notes field, auto-migrate db, 56/56 test suites passing |

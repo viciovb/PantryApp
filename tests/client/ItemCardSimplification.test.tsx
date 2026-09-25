@@ -116,4 +116,22 @@ describe('ItemCard Simplification', () => {
     fireEvent.click(screen.getByRole('button', { name: /Delete/i }));
     expect(handleDelete).toHaveBeenCalledWith(10);
   });
+
+  it('does NOT render notes starting with "Purchased at" or "Purchases at"', () => {
+    const itemWithPurchaseNote = {
+      ...mockItem,
+      notes: 'Purchased at Tesco Superstore'
+    };
+
+    render(
+      <ItemCard
+        item={itemWithPurchaseNote}
+        onUpdateQuantity={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/Purchased at Tesco Superstore/i)).toBeNull();
+  });
 });

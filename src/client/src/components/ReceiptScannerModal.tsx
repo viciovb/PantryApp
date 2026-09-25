@@ -231,11 +231,11 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
         category: item.category,
         location: item.location || 'Dispensa',
         barcode: null,
-        brand: storeName || null,
+        brand: null,
         image_url: null,
         expiry_date: null,
         low_stock_threshold: null,
-        notes: storeName ? `Purchased at ${storeName}` : 'Added via Receipt Scanner'
+        notes: null
       }));
 
       await onSaveBatch(inputs);
