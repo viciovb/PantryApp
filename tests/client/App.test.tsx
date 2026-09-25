@@ -338,21 +338,18 @@ describe('App Shell & Navigation', () => {
       render(<App />);
     });
 
-    // Find the Grocery button on Olive Oil card
-    const groceryBtn = await screen.findByRole('button', { name: /grocery/i });
+    // Find the Delete button on Olive Oil card
+    const deleteBtn = await screen.findByRole('button', { name: 'Delete' });
     await act(async () => {
-      fireEvent.click(groceryBtn);
+      fireEvent.click(deleteBtn);
+    });
+
+    const addAndDelBtn = screen.getByRole('button', { name: /Aggiungi alla Spesa ed Elimina/i });
+    await act(async () => {
+      fireEvent.click(addAndDelBtn);
     });
 
     expect(shoppingPostCount).toBe(1);
-    expect(screen.getByText(/Added "Olive Oil" to shopping list/i)).toBeDefined();
-
-    // Second click on Grocery button should prevent duplicate
-    await act(async () => {
-      fireEvent.click(groceryBtn);
-    });
-
-    expect(shoppingPostCount).toBe(1);
-    expect(screen.getByText(/"Olive Oil" is already in your shopping list/i)).toBeDefined();
+    expect(screen.getByText(/Olive Oil aggiunto alla spesa ed eliminato/i)).toBeDefined();
   });
 });

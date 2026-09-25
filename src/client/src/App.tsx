@@ -9,17 +9,13 @@ import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { ReceiptScannerModal } from './components/ReceiptScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
 import { SettingsView } from './components/SettingsView.js';
-import { WasteLogModal } from './components/WasteLogModal.js';
-import { EditWasteLogModal } from './components/EditWasteLogModal.js';
+import { DeleteConfirmModal } from './components/DeleteConfirmModal.js';
 import {
   PantryItem,
   CreateItemInput,
   RecognizedProductResult,
   ShoppingItem,
-  CreateShoppingItemInput,
-  WasteStats,
-  CreateWasteLogInput,
-  WasteLog
+  CreateShoppingItemInput
 } from './types.js';
 import {
   fetchItems,
@@ -36,11 +32,7 @@ import {
   deleteShoppingItem,
   clearCompletedShoppingItems,
   autoGenerateShoppingList,
-  restockShoppingItemToPantry,
-  logWaste,
-  getWasteStats,
-  updateWasteLog,
-  deleteWasteLog
+  restockShoppingItemToPantry
 } from './api.js';
 import { getInitialTheme, applyTheme, Theme } from './utils/theme.js';
 import { AuthProvider, useAuth } from './context/AuthContext.js';
@@ -91,26 +83,21 @@ function MainApp() {
     }
   };
 
-  // Waste & Consumption tracking
-  const [wasteStats, setWasteStats] = useState<WasteStats | null>(null);
-  const [wasteModalItem, setWasteModalItem] = useState<PantryItem | null>(null);
-  const [isWasteModalOpen, setIsWasteModalOpen] = useState(false);
-  const [editingWasteLog, setEditingWasteLog] = useState<WasteLog | null>(null);
-  const [isEditWasteModalOpen, setIsEditWasteModalOpen] = useState(false);
+  // Delete Confirmation Modal
+  const [deleteModalItem, setDeleteModalItem] = useState<PantryItem | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [fetchedItems, fetchedSettings, fetchedShopping, fetchedStats] = await Promise.all([
+      const [fetchedItems, fetchedSettings, fetchedShopping] = await Promise.all([
         fetchItems(),
         fetchSettings(),
-        fetchShoppingList().catch(() => []),
-        getWasteStats().catch(() => null)
+        fetchShoppingList().catch(() => [])
       ]);
       setItems(fetchedItems);
       setSettings(fetchedSettings as Record<string, string>);
       setShoppingList(Array.isArray(fetchedShopping) ? fetchedShopping : []);
-      setWasteStats(fetchedStats);
     } catch (err) {
       console.error('Failed to load data:', err);
     } finally {
@@ -126,55 +113,6 @@ function MainApp() {
 
   const defaultThreshold = parseFloat(settings.default_low_stock_threshold || '1');
 
-  // Open waste/consumption log modal
-  const handleOpenWasteModal = (item: PantryItem) => {
-    setWasteModalItem(item);
-    setIsWasteModalOpen(true);
-  };
-
-  // Confirm waste or consumption
-  const handleConfirmWaste = async (wasteData: CreateWasteLogInput | null) => {
-    if (!wasteModalItem) return;
-    try {
-      if (wasteData) {
-        await logWaste(wasteData);
-        getWasteStats().then(setWasteStats).catch(console.error);
-      }
-      await deleteItem(wasteModalItem.id);
-      setItems(prev => prev.filter(i => i.id !== wasteModalItem.id));
-    } catch (err) {
-      console.error('Failed to process waste/consumption:', err);
-    }
-  };
-
-  const handleOpenEditWasteLog = (log: WasteLog) => {
-    setEditingWasteLog(log);
-    setIsEditWasteModalOpen(true);
-  };
-
-  const handleSaveEditedWasteLog = async (
-    id: number,
-    data: { name: string; quantity: number; unit: string; action: 'consumed' | 'wasted'; reason: string | null }
-  ) => {
-    try {
-      await updateWasteLog(id, data);
-      const refreshed = await getWasteStats();
-      setWasteStats(refreshed);
-    } catch (err) {
-      console.error('Failed to update waste log:', err);
-    }
-  };
-
-  const handleDeleteWasteLog = async (id: number) => {
-    try {
-      await deleteWasteLog(id);
-      const refreshed = await getWasteStats();
-      setWasteStats(refreshed);
-    } catch (err) {
-      console.error('Failed to delete waste log:', err);
-    }
-  };
-
   // Toggle Low status without deleting item
   const handleToggleLow = async (item: PantryItem) => {
     try {
@@ -182,7 +120,7 @@ function MainApp() {
       const targetQty = isCurrentlyLow ? 1 : 0;
       const updated = await updateItem(item.id, { quantity: targetQty });
       setItems(prev => prev.map(i => (i.id === item.id ? updated : i)));
-      setToast(
+      showToast(
         targetQty === 0
           ? `${item.name} marked as Low / Finished`
           : `${item.name} restored to In Stock`
@@ -197,12 +135,6 @@ function MainApp() {
     const item = items.find(i => i.id === id);
     if (!item) return;
 
-    if (item.quantity + delta <= 0) {
-      // Reached zero -> offer to log consumption/waste
-      handleOpenWasteModal(item);
-      return;
-    }
-
     const newQty = Math.max(0, Math.round((item.quantity + delta) * 100) / 100);
     try {
       const updated = await updateItem(id, { quantity: newQty });
@@ -212,11 +144,49 @@ function MainApp() {
     }
   };
 
-  // Delete item: trigger waste modal for choice
+  // Delete item: trigger confirmation modal
   const handleDeleteItem = (id: number) => {
     const item = items.find(i => i.id === id);
     if (item) {
-      handleOpenWasteModal(item);
+      setDeleteModalItem(item);
+      setIsDeleteModalOpen(true);
+    }
+  };
+
+  const handleConfirmDeleteWithShoppingList = async () => {
+    if (!deleteModalItem) return;
+    try {
+      await createShoppingItem({
+        name: deleteModalItem.name,
+        quantity: 1,
+        unit: deleteModalItem.unit || 'pz',
+        category: 'Pantry',
+        location: deleteModalItem.location || 'Dispensa'
+      });
+      await deleteItem(deleteModalItem.id);
+      setItems(prev => prev.filter(i => i.id !== deleteModalItem.id));
+      const updatedList = await fetchShoppingList();
+      setShoppingList(Array.isArray(updatedList) ? updatedList : []);
+      showToast(`${deleteModalItem.name} aggiunto alla spesa ed eliminato`);
+    } catch (err) {
+      console.error('Failed to delete item with shopping list:', err);
+    } finally {
+      setIsDeleteModalOpen(false);
+      setDeleteModalItem(null);
+    }
+  };
+
+  const handleConfirmDeleteOnly = async () => {
+    if (!deleteModalItem) return;
+    try {
+      await deleteItem(deleteModalItem.id);
+      setItems(prev => prev.filter(i => i.id !== deleteModalItem.id));
+      showToast(`${deleteModalItem.name} eliminato`);
+    } catch (err) {
+      console.error('Failed to delete item:', err);
+    } finally {
+      setIsDeleteModalOpen(false);
+      setDeleteModalItem(null);
     }
   };
 
@@ -473,7 +443,6 @@ function MainApp() {
           <Dashboard
             items={items}
             defaultThreshold={defaultThreshold}
-            wasteStats={wasteStats}
             onUpdateQuantity={handleUpdateQuantity}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
@@ -483,9 +452,6 @@ function MainApp() {
               setIsItemModalOpen(true);
             }}
             onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
-            onLogWasteOrConsumption={handleOpenWasteModal}
-            onEditWasteLog={handleOpenEditWasteLog}
-            onDeleteWasteLog={handleDeleteWasteLog}
             onAddToShoppingList={handleAddToShoppingList}
             onToggleLow={handleToggleLow}
             trackQuantities={settings.track_quantities !== 'false'}
@@ -505,7 +471,6 @@ function MainApp() {
               setIsItemModalOpen(true);
             }}
             onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
-            onLogWasteOrConsumption={handleOpenWasteModal}
             onAddToShoppingList={handleAddToShoppingList}
             onToggleLow={handleToggleLow}
             trackQuantities={settings.track_quantities !== 'false'}
@@ -579,26 +544,16 @@ function MainApp() {
         onSaveBatch={handleSaveReceiptItems}
       />
 
-      {/* Food Waste & Consumption Modal */}
-      <WasteLogModal
-        isOpen={isWasteModalOpen}
-        item={wasteModalItem}
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        itemName={deleteModalItem?.name || ''}
+        onConfirmWithShoppingList={handleConfirmDeleteWithShoppingList}
+        onConfirmDeleteOnly={handleConfirmDeleteOnly}
         onClose={() => {
-          setIsWasteModalOpen(false);
-          setWasteModalItem(null);
+          setIsDeleteModalOpen(false);
+          setDeleteModalItem(null);
         }}
-        onConfirm={handleConfirmWaste}
-      />
-
-      {/* Edit Waste Log Modal */}
-      <EditWasteLogModal
-        isOpen={isEditWasteModalOpen}
-        log={editingWasteLog}
-        onClose={() => {
-          setIsEditWasteModalOpen(false);
-          setEditingWasteLog(null);
-        }}
-        onSave={handleSaveEditedWasteLog}
       />
 
       {/* Toast Notification */}
