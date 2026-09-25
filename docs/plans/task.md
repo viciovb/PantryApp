@@ -40,3 +40,4 @@
 | Task 38: Remove Running Low on Stock list from Dashboard | Done | Removed low stock items list section while preserving KPI count cards and Pantry Inventory table |
 | Task 39: Zero-Quantity Low Stock & Quick Grocery Action | Done | Zero-quantity low stock logic, Low and Grocery item buttons, Low filter KPI card, removed threshold configs |
 | Task 40: Quantity Toggle & Interactive Dashboard Lists | Done | Settings toggle for product quantities, fix low counter on item card, and interactive KPI lists with grocery button |
+| Task 41: App Simplification: Remove Food Waste, Unify Categories, Clean ItemCard & Delete Confirmation Modal | Done | Clean ItemCard with Low/Delete only, DeleteConfirmModal, categories unified to Pantry, waste UI removed, 56/56 tests passing |

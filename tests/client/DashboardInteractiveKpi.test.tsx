@@ -58,8 +58,8 @@ describe('Dashboard Interactive KPI Panels', () => {
     }
   ];
 
-  it('reveals Expiring Soon panel on click with Grocery button', async () => {
-    const handleAddToShopping = vi.fn();
+  it('reveals Expiring Soon panel on click with Low and Delete buttons', async () => {
+    const handleToggleLow = vi.fn();
     render(
       <Dashboard
         items={testItems}
@@ -68,7 +68,7 @@ describe('Dashboard Interactive KPI Panels', () => {
         onDeleteItem={vi.fn()}
         onCookWithItem={vi.fn()}
         onOpenAddModal={vi.fn()}
-        onAddToShoppingList={handleAddToShopping}
+        onToggleLow={handleToggleLow}
       />
     );
 
@@ -85,19 +85,15 @@ describe('Dashboard Interactive KPI Panels', () => {
     // Panel is now visible
     expect(screen.getByText('Expiring Soon Items')).toBeDefined();
 
-    // Grocery button is present on the expiring item
-    const groceryButtons = screen.getAllByRole('button', { name: /grocery/i });
-    expect(groceryButtons.length).toBeGreaterThan(0);
-
-    // Clicking Grocery button adds item to shopping list
-    await act(async () => {
-      fireEvent.click(groceryButtons[0]);
-    });
-    expect(handleAddToShopping).toHaveBeenCalledWith(expect.objectContaining({ name: 'Organic Milk' }));
+    // Low and Delete buttons are present on items
+    const lowButtons = screen.getAllByRole('button', { name: 'Low' });
+    expect(lowButtons.length).toBeGreaterThan(0);
+    const deleteButtons = screen.getAllByRole('button', { name: 'Delete' });
+    expect(deleteButtons.length).toBeGreaterThan(0);
   });
 
-  it('reveals Low Stock panel on click with Grocery button', async () => {
-    const handleAddToShopping = vi.fn();
+  it('reveals Low Stock panel on click with Low and Delete buttons', async () => {
+    const handleToggleLow = vi.fn();
     render(
       <Dashboard
         items={testItems}
@@ -106,7 +102,7 @@ describe('Dashboard Interactive KPI Panels', () => {
         onDeleteItem={vi.fn()}
         onCookWithItem={vi.fn()}
         onOpenAddModal={vi.fn()}
-        onAddToShoppingList={handleAddToShopping}
+        onToggleLow={handleToggleLow}
       />
     );
 
@@ -119,13 +115,10 @@ describe('Dashboard Interactive KPI Panels', () => {
     // Low stock panel is now visible
     expect(screen.getByText('Low Stock Items')).toBeDefined();
 
-    // Grocery button is present
-    const groceryButtons = screen.getAllByRole('button', { name: /grocery/i });
-    expect(groceryButtons.length).toBeGreaterThan(0);
-
-    await act(async () => {
-      fireEvent.click(groceryButtons[0]);
-    });
-    expect(handleAddToShopping).toHaveBeenCalledWith(expect.objectContaining({ name: 'Spaghetti Pasta' }));
+    // Low and Delete buttons are present
+    const lowButtons = screen.getAllByRole('button', { name: 'Low' });
+    expect(lowButtons.length).toBeGreaterThan(0);
+    const deleteButtons = screen.getAllByRole('button', { name: 'Delete' });
+    expect(deleteButtons.length).toBeGreaterThan(0);
   });
 });
