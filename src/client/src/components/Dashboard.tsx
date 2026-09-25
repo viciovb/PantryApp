@@ -1,24 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { Package, Clock, AlertTriangle, Plus, Search, Sparkles, ArrowUp, ArrowDown, Receipt, X } from 'lucide-react';
-import { PantryItem, STANDARD_LOCATIONS, WasteStats, WasteLog } from '../types.js';
+import { PantryItem, STANDARD_LOCATIONS } from '../types.js';
 import { ItemCard, getExpiryStatus } from './ItemCard.js';
-import { WasteStatsWidget } from './WasteStatsWidget.js';
 import { sortPantryItems, SortField, SortDirection } from '../utils/sorting.js';
-import { CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface DashboardProps {
   items: PantryItem[];
   defaultThreshold?: number;
-  wasteStats?: WasteStats | null;
   onUpdateQuantity: (id: number, delta: number) => void;
   onEditItem: (item: PantryItem) => void;
   onDeleteItem: (id: number) => void;
   onCookWithItem: (item?: PantryItem) => void;
   onOpenAddModal: () => void;
   onOpenReceiptScanner?: () => void;
-  onLogWasteOrConsumption?: (item: PantryItem) => void;
-  onEditWasteLog?: (log: WasteLog) => void;
-  onDeleteWasteLog?: (id: number) => void;
   onAddToShoppingList?: (item: PantryItem) => void;
   onToggleLow?: (item: PantryItem) => void;
   trackQuantities?: boolean;
@@ -27,35 +21,21 @@ interface DashboardProps {
 export const Dashboard: React.FC<DashboardProps> = ({
   items,
   defaultThreshold,
-  wasteStats,
   onUpdateQuantity,
   onEditItem,
   onDeleteItem,
   onCookWithItem,
   onOpenAddModal,
   onOpenReceiptScanner,
-  onLogWasteOrConsumption,
-  onEditWasteLog,
-  onDeleteWasteLog,
   onAddToShoppingList,
   onToggleLow,
   trackQuantities = true
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
-  const [selectedCategory, setSelectedCategory] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'low' | 'expiring'>('all');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
-
-  // Categories list
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    items.forEach(i => {
-      if (i.category) set.add(i.category);
-    });
-    return Array.from(set).sort();
-  }, [items]);
 
   // Expiring items (<= 2 days or already expired)
   const expiringItems = useMemo(() => {
@@ -84,15 +64,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
         (item.barcode && item.barcode.includes(searchTerm));
 
       const matchesLocation = selectedLocation === 'all' || (item.location || 'Dispensa') === selectedLocation;
-      const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
 
       const matchesStatus = statusFilter === 'all' ||
         (statusFilter === 'low' && item.quantity <= 0) ||
         (statusFilter === 'expiring' && getExpiryStatus(item.expiry_date).isExpiringSoon);
 
-      return matchesSearch && matchesLocation && matchesCat && matchesStatus;
+      return matchesSearch && matchesLocation && matchesStatus;
     });
-  }, [items, searchTerm, selectedLocation, selectedCategory, statusFilter]);
+  }, [items, searchTerm, selectedLocation, statusFilter]);
 
   // Sorted inventory
   const sortedItems = useMemo(() => {
@@ -228,7 +207,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onEdit={onEditItem}
                   onDelete={onDeleteItem}
                   onCookWithThis={onCookWithItem}
-                  onLogWasteOrConsumption={onLogWasteOrConsumption}
                   onAddToShoppingList={onAddToShoppingList}
                   onToggleLow={onToggleLow}
                   trackQuantities={trackQuantities}
@@ -278,7 +256,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onEdit={onEditItem}
                   onDelete={onDeleteItem}
                   onCookWithThis={onCookWithItem}
-                  onLogWasteOrConsumption={onLogWasteOrConsumption}
                   onAddToShoppingList={onAddToShoppingList}
                   onToggleLow={onToggleLow}
                   trackQuantities={trackQuantities}
@@ -337,7 +314,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
               className="px-2.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
             >
               <option value="name">Sort: Name</option>
-              <option value="category">Sort: Category</option>
               <option value="expiry_date">Sort: Expiry</option>
               <option value="quantity">Sort: Quantity</option>
             </select>
@@ -420,46 +396,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
           })}
         </div>
 
-        {/* Category Filter Chips */}
-        {categories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('all')}
-              className={`text-xs px-3 py-1 rounded-full border transition-colors flex items-center gap-1 ${
-                selectedCategory === 'all'
-                  ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
-                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-              }`}
-            >
-              <span>All ({items.length})</span>
-            </button>
-            {categories.map(c => {
-              const count = items.filter(i => i.category === c).length;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setSelectedCategory(selectedCategory === c ? 'all' : c)}
-                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex items-center gap-1.5 ${
-                    selectedCategory === c
-                      ? 'bg-emerald-600 text-white border-emerald-600 font-semibold shadow-sm'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <span>{CATEGORY_ICONS[c] || '📦'}</span>
-                  <span>{c}</span>
-                  <span className={`text-[10px] px-1 rounded-full ${
-                    selectedCategory === c ? 'bg-emerald-700 text-emerald-100' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                  }`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         {/* Grid or Empty state */}
         {sortedItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -472,7 +408,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 onEdit={onEditItem}
                 onDelete={onDeleteItem}
                 onCookWithThis={onCookWithItem}
-                onLogWasteOrConsumption={onLogWasteOrConsumption}
                 onAddToShoppingList={onAddToShoppingList}
                 onToggleLow={onToggleLow}
                 trackQuantities={trackQuantities}
@@ -485,10 +420,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <Package className="w-7 h-7" />
             </div>
             <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">
-              {searchTerm || selectedCategory !== 'all' ? 'No matching products' : 'Your pantry is empty'}
+              {searchTerm ? 'No matching products' : 'Your pantry is empty'}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mb-4">
-              {searchTerm || selectedCategory !== 'all'
+              {searchTerm
                 ? 'Try adjusting your search query or filter.'
                 : 'Scan barcodes or add items manually to start tracking your groceries and get AI recipe ideas.'}
             </p>
@@ -502,13 +437,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
       </section>
-
-      {/* Food Waste & Consumption Impact Widget */}
-      <WasteStatsWidget
-        stats={wasteStats || null}
-        onEditLog={onEditWasteLog}
-        onDeleteLog={onDeleteWasteLog}
-      />
     </div>
   );
 };

@@ -3,7 +3,6 @@ import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loa
 import { PantryItem, CreateItemInput, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
 import { CameraCaptureModal } from './CameraCaptureModal.js';
-import { inferCategory, STANDARD_CATEGORIES, CATEGORY_ICONS } from '../utils/categorizer.js';
 
 interface ItemFormModalProps {
   isOpen: boolean;
@@ -14,7 +13,6 @@ interface ItemFormModalProps {
   onOpenReceiptScanner?: () => void;
   trackQuantities?: boolean;
 }
-
 
 function inferLocationFromCategory(cat: string): string {
   const c = cat.toLowerCase();
@@ -60,9 +58,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const [name, setName] = useState('');
   const [barcode, setBarcode] = useState('');
   const [brand, setBrand] = useState('');
-  const [category, setCategory] = useState('');
-  const [categoryManuallySet, setCategoryManuallySet] = useState(false);
-  const [autoCategorized, setAutoCategorized] = useState(false);
+  const [category, setCategory] = useState('Pantry');
   const [location, setLocation] = useState('Dispensa');
   const [locationManuallySet, setLocationManuallySet] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
@@ -91,13 +87,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
   const handleNameChange = (newName: string) => {
     setName(newName);
-    if (!categoryManuallySet && newName.trim().length > 1) {
-      const inferred = inferCategory(newName);
-      setCategory(inferred);
-      setAutoCategorized(true);
-      if (!locationManuallySet) {
-        setLocation(inferLocationFromCategory(inferred));
-      }
+    if (!locationManuallySet && newName.trim().length > 1) {
+      setLocation(inferLocationFromCategory(newName));
     }
   };
 
@@ -112,20 +103,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       if (result.found) {
         setName(result.name || '');
         if (result.brand) setBrand(result.brand);
-        if (result.category) {
-          setCategory(result.category);
-          setCategoryManuallySet(true);
-          setAutoCategorized(false);
-          if (!locationManuallySet) {
-            setLocation(inferLocationFromCategory(result.category));
-          }
-        } else if (result.name) {
-          const inferred = inferCategory(result.name);
-          setCategory(inferred);
-          setAutoCategorized(true);
-          if (!locationManuallySet) {
-            setLocation(inferLocationFromCategory(inferred));
-          }
+        setCategory('Pantry');
+        if (result.category && !locationManuallySet) {
+          setLocation(inferLocationFromCategory(result.category));
+        } else if (result.name && !locationManuallySet) {
+          setLocation(inferLocationFromCategory(result.name));
         }
         if (result.image_url) setImageUrl(result.image_url);
         if (result.suggested_quantity) setQuantity(result.suggested_quantity);
@@ -155,30 +137,26 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       setName(item.name || '');
       setBarcode(item.barcode || '');
       setBrand(item.brand || '');
-      setCategory(item.category || '');
+      setCategory('Pantry');
       setLocation(item.location || 'Dispensa');
       setImageUrl(item.image_url || '');
       setQuantity(item.quantity ?? 1);
       setUnit(item.unit || 'pcs');
       setExpiryDate(item.expiry_date || '');
       setNotes(item.notes || '');
-      setCategoryManuallySet(Boolean(item.category && item.id > 0));
       setLocationManuallySet(Boolean(item.location && item.id > 0));
-      setAutoCategorized(false);
     } else {
       setName('');
       setBarcode('');
       setBrand('');
-      setCategory('');
+      setCategory('Pantry');
       setLocation('Dispensa');
       setImageUrl('');
       setQuantity(1);
       setUnit('pcs');
       setExpiryDate('');
       setNotes('');
-      setCategoryManuallySet(false);
       setLocationManuallySet(false);
-      setAutoCategorized(false);
     }
     setError(null);
   }, [item, isOpen]);
@@ -195,20 +173,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
 
       if (result.name) setName(result.name);
       if (result.brand) setBrand(result.brand);
-      if (result.category) {
-        setCategory(result.category);
-        setCategoryManuallySet(true);
-        setAutoCategorized(false);
-        if (!locationManuallySet) {
-          setLocation(inferLocationFromCategory(result.category));
-        }
-      } else if (result.name) {
-        const inferred = inferCategory(result.name);
-        setCategory(inferred);
-        setAutoCategorized(true);
-        if (!locationManuallySet) {
-          setLocation(inferLocationFromCategory(inferred));
-        }
+      setCategory('Pantry');
+      if (result.category && !locationManuallySet) {
+        setLocation(inferLocationFromCategory(result.category));
+      } else if (result.name && !locationManuallySet) {
+        setLocation(inferLocationFromCategory(result.name));
       }
       if (result.suggested_quantity) setQuantity(result.suggested_quantity);
       if (result.suggested_unit) setUnit(result.suggested_unit);
@@ -257,12 +226,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     setIsSaving(true);
     setError(null);
     try {
-      const finalCategory = category.trim() || inferCategory(name.trim());
       await onSave({
         name: name.trim(),
         barcode: barcode.trim() || null,
         brand: brand.trim() || null,
-        category: finalCategory || null,
+        category: 'Pantry',
         location: location.trim() || 'Dispensa',
         image_url: imageUrl.trim() || null,
         quantity: parsedQty,
@@ -439,75 +407,19 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             </div>
           </div>
 
-          {/* Category & Image URL */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="product-category" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
-                  Category
-                </label>
-                {autoCategorized && category && (
-                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 font-medium">
-                    ✨ Auto-detected
-                  </span>
-                )}
-              </div>
-              <input
-                id="product-category"
-                list="standard-categories"
-                type="text"
-                value={category}
-                onChange={e => {
-                  setCategory(e.target.value);
-                  setCategoryManuallySet(true);
-                  setAutoCategorized(false);
-                }}
-                placeholder="e.g. Dairy & Eggs, Bakery..."
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
-              />
-              <datalist id="standard-categories">
-                {STANDARD_CATEGORIES.map(c => (
-                  <option key={c} value={c}>
-                    {CATEGORY_ICONS[c] || '📦'} {c}
-                  </option>
-                ))}
-              </datalist>
-
-              {/* Quick Category Chips */}
-              <div className="flex flex-wrap gap-1 mt-1.5">
-                {STANDARD_CATEGORIES.slice(0, 6).map(c => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => {
-                      setCategory(c);
-                      setCategoryManuallySet(true);
-                      setAutoCategorized(false);
-                    }}
-                    className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
-                      category === c
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-semibold'
-                        : 'bg-slate-100/70 dark:bg-slate-750 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <span>{CATEGORY_ICONS[c]} {c}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label htmlFor="product-image" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
-                Image URL
-              </label>
-              <input
-                id="product-image"
-                type="url"
-                value={imageUrl}
-                onChange={e => setImageUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
-              />
-            </div>
+          {/* Image URL */}
+          <div>
+            <label htmlFor="product-image" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
+              Image URL
+            </label>
+            <input
+              id="product-image"
+              type="url"
+              value={imageUrl}
+              onChange={e => setImageUrl(e.target.value)}
+              placeholder="https://..."
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
+            />
           </div>
 
           {/* Storage Location: Frigo, Freezer, Dispensa, Cantina */}

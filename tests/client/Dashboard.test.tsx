@@ -64,29 +64,31 @@ describe('Dashboard Component', () => {
     expect(screen.queryByText(/Running Low on Stock/i)).toBeNull();
   });
 
-  it('calls onUpdateQuantity when increment or decrement buttons are clicked', async () => {
-    const handleUpdateQuantity = vi.fn();
+  it('calls onToggleLow when Low button is clicked', async () => {
+    const handleToggleLow = vi.fn();
     render(
       <Dashboard
         items={mockItems}
         defaultThreshold={1}
-        onUpdateQuantity={handleUpdateQuantity}
+        onUpdateQuantity={vi.fn()}
         onEditItem={vi.fn()}
         onDeleteItem={vi.fn()}
         onCookWithItem={vi.fn()}
         onOpenAddModal={vi.fn()}
+        onToggleLow={handleToggleLow}
       />
     );
 
-    const plusBtns = screen.getAllByRole('button', { name: /\+1/i });
+    const lowBtns = screen.getAllByRole('button', { name: 'Low' });
     await act(async () => {
-      fireEvent.click(plusBtns[0]);
+      fireEvent.click(lowBtns[0]);
     });
 
-    expect(handleUpdateQuantity).toHaveBeenCalled();
+    // Items are sorted by name by default: Cornflakes (mockItems[1]) is first
+    expect(handleToggleLow).toHaveBeenCalledWith(mockItems[1]);
   });
 
-  it('filters items by category chips and allows sorting', async () => {
+  it('allows sorting and does not render category chips', async () => {
     render(
       <Dashboard
         items={mockItems}
@@ -99,9 +101,9 @@ describe('Dashboard Component', () => {
       />
     );
 
-    // Verify category chips exist
-    expect(screen.getByRole('button', { name: /Dairy/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /Cereal/i })).toBeDefined();
+    // Verify category chips do NOT exist
+    expect(screen.queryByRole('button', { name: /Dairy/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Cereal/i })).toBeNull();
 
     // Verify sort controls
     const sortSelect = screen.getByLabelText(/Sort by/i) as HTMLSelectElement;

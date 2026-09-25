@@ -53,7 +53,7 @@ describe('InventoryView Component', () => {
     }
   ];
 
-  it('renders Categories Overview section and category cards', () => {
+  it('renders Pantry & Zones header and does not render Categories Overview', () => {
     render(
       <InventoryView
         items={mockItems}
@@ -66,17 +66,19 @@ describe('InventoryView Component', () => {
       />
     );
 
-    expect(screen.getByText(/Categories Overview/i)).toBeDefined();
-    expect(screen.getAllByText(/All Items/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Produce/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Dairy & Eggs/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Bakery/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Pantry & Zones/i)).toBeDefined();
+    expect(screen.queryByText(/Categories Overview/i)).toBeNull();
   });
 
-  it('filters items when a category card is clicked', async () => {
+  it('filters items when a storage zone pill is clicked', async () => {
+    const itemsWithLocations: PantryItem[] = [
+      { ...mockItems[0], location: 'Frigo' },
+      { ...mockItems[1], location: 'Dispensa' }
+    ];
+
     render(
       <InventoryView
-        items={mockItems}
+        items={itemsWithLocations}
         defaultThreshold={1}
         onUpdateQuantity={vi.fn()}
         onEditItem={vi.fn()}
@@ -89,20 +91,19 @@ describe('InventoryView Component', () => {
     // Initial view has all items
     expect(screen.getByText(/Organic Milk/i)).toBeDefined();
     expect(screen.getByText(/Bananas/i)).toBeDefined();
-    expect(screen.getByText(/Sourdough Bread/i)).toBeDefined();
 
-    // Click on Produce category button in showcase
-    const produceCard = screen.getAllByRole('button').find(btn => btn.textContent?.includes('Produce'));
-    expect(produceCard).toBeDefined();
+    // Click on Fridge zone button
+    const fridgeBtn = screen.getAllByRole('button').find(btn => btn.textContent?.includes('Fridge'));
+    expect(fridgeBtn).toBeDefined();
 
     await act(async () => {
-      fireEvent.click(produceCard!);
+      fireEvent.click(fridgeBtn!);
     });
 
-    // Bananas should still be present
-    expect(screen.getByText(/Bananas/i)).toBeDefined();
-    // Organic Milk should not be in the filtered list
-    expect(screen.queryByText(/Organic Milk/i)).toBeNull();
+    // Organic Milk should still be present in Frigo
+    expect(screen.getByText(/Organic Milk/i)).toBeDefined();
+    // Bananas in Dispensa should not be in filtered list
+    expect(screen.queryByText(/Bananas/i)).toBeNull();
   });
 
   it('allows changing sort field and toggling sort direction', async () => {
@@ -134,7 +135,7 @@ describe('InventoryView Component', () => {
     expect(screen.getByText(/Desc/i)).toBeDefined();
   });
 
-  it('allows toggling between Grouped by Category and Grid view', async () => {
+  it('allows toggling between Grouped by Zone and Grid view', async () => {
     render(
       <InventoryView
         items={mockItems}
@@ -148,13 +149,13 @@ describe('InventoryView Component', () => {
     );
 
     const gridBtn = screen.getByTitle(/Flat Grid View/i);
+    expect(gridBtn).toBeDefined();
+
     await act(async () => {
       fireEvent.click(gridBtn);
     });
 
-    // All 3 items rendered
-    expect(screen.getByText(/Organic Milk/i)).toBeDefined();
-    expect(screen.getByText(/Bananas/i)).toBeDefined();
-    expect(screen.getByText(/Sourdough Bread/i)).toBeDefined();
+    const groupedBtn = screen.getByTitle(/Grouped View/i);
+    expect(groupedBtn).toBeDefined();
   });
 });

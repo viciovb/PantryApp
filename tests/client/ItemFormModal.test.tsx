@@ -129,7 +129,7 @@ describe('ItemFormModal Component', () => {
     expect(screen.getByText(/Snap Product Label with Camera/i)).toBeDefined();
   });
 
-  it('automatically infers and displays category when typing product name', async () => {
+  it('always saves with category "Pantry" and does not render category input', async () => {
     const handleSave = vi.fn();
     render(
       <ItemFormModal
@@ -139,21 +139,22 @@ describe('ItemFormModal Component', () => {
       />
     );
 
-    const nameInput = screen.getByLabelText(/Product Name/i);
-    const categoryInput = screen.getByLabelText(/Category/i) as HTMLInputElement;
+    expect(screen.queryByLabelText(/Category/i)).toBeNull();
 
+    const nameInput = screen.getByLabelText(/Product Name/i);
     await act(async () => {
       fireEvent.change(nameInput, { target: { value: 'Fresh Whole Milk' } });
     });
 
-    expect(categoryInput.value).toBe('Dairy & Eggs');
-    expect(screen.getByText(/Auto-detected/i)).toBeDefined();
-
-    // Now change to a bakery product
+    const submitBtn = screen.getByRole('button', { name: /Save to Pantry/i });
     await act(async () => {
-      fireEvent.change(nameInput, { target: { value: 'Sourdough Loaf Bread' } });
+      fireEvent.click(submitBtn);
     });
-    expect(categoryInput.value).toBe('Bakery');
+
+    expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Fresh Whole Milk',
+      category: 'Pantry'
+    }));
   });
 
   it('renders Scan Barcode Camera button and triggers onOpenScanner callback', async () => {
