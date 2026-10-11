@@ -15,21 +15,21 @@ vi.mock('@google/generative-ai', () => {
                 date: '2026-09-07',
                 items: [
                   {
-                    name: 'Latte Parzialmente Scremato 1L',
+                    name: 'Latte Parzialmente Scremato',
                     quantity: 2,
                     unit: 'l',
                     category: 'Dairy & Eggs',
                     location: 'Frigo'
                   },
                   {
-                    name: 'Pasta De Cecco Penne Rigate 500g',
+                    name: 'Penne Rigate',
                     quantity: 3,
                     unit: 'packs',
                     category: 'Pantry Staples',
                     location: 'Dispensa'
                   },
                   {
-                    name: 'Gelato Cucciolone 6pz',
+                    name: 'Gelato',
                     quantity: 1,
                     unit: 'boxes',
                     category: 'Frozen',
@@ -70,17 +70,27 @@ describe('scanReceiptImage service', () => {
     expect(result.items).toHaveLength(3);
 
     expect(result.items[0]).toEqual({
-      name: 'Latte Parzialmente Scremato 1L',
+      name: 'Latte Parzialmente Scremato',
       quantity: 2,
       unit: 'l',
       category: 'Dairy & Eggs',
       location: 'Frigo'
     });
 
-    expect(result.items[1].name).toBe('Pasta De Cecco Penne Rigate 500g');
+    expect(result.items[1].name).toBe('Penne Rigate');
     expect(result.items[1].location).toBe('Dispensa');
 
-    expect(result.items[2].name).toBe('Gelato Cucciolone 6pz');
+    expect(result.items[2].name).toBe('Gelato');
     expect(result.items[2].location).toBe('Freezer');
+  });
+
+  it('includes strict simplification rules in the prompt to Gemini', async () => {
+    setSetting('gemini_api_key', 'mock-key-123');
+    const { RECEIPT_PARSER_PROMPT } = await import('../../src/server/services/receiptScanner.js');
+
+    expect(RECEIPT_PARSER_PROMPT).toContain('STRIP all brand names');
+    expect(RECEIPT_PARSER_PROMPT).toContain('STRIP all weights, volumes, packaging sizes');
+    expect(RECEIPT_PARSER_PROMPT).toContain('Rigatoni');
+    expect(RECEIPT_PARSER_PROMPT).toContain('French Fries');
   });
 });

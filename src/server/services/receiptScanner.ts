@@ -43,41 +43,33 @@ export function inferLocationForCategory(cat: string): 'Frigo' | 'Freezer' | 'Di
   return 'Dispensa';
 }
 
-export async function scanReceiptImage(
-  imageBase64: string,
-  mimeType: string = 'image/jpeg'
-): Promise<ExtractedReceiptResult> {
-  const apiKey = getSetting('gemini_api_key') || process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    throw new Error('Gemini API key is not configured. Please add your Gemini API key in Settings & Backup.');
-  }
-
-  // Strip data URL prefix if present (e.g. data:image/jpeg;base64,...)
-  let cleanData = imageBase64;
-  let detectedMime = mimeType;
-
-  const dataUrlMatch = imageBase64.match(/^data:([^;]+);base64,(.+)$/);
-  if (dataUrlMatch) {
-    detectedMime = dataUrlMatch[1];
-    cleanData = dataUrlMatch[2];
-  }
-
-  const prompt = `You are an expert supermarket receipt OCR and pantry inventory parser.
+export const RECEIPT_PARSER_PROMPT = `You are an expert supermarket receipt OCR and pantry inventory parser.
 Analyze this photo of a supermarket receipt (scontrino fiscale / receipt).
 
 Extract ALL individual food, grocery, beverage, and household products listed on the receipt.
 
-STRICT FILTERING RULES:
+STRICT FILTERING & SIMPLIFICATION RULES:
 1. IGNORE all non-product lines: totals, subtotals, VAT/IVA lines, barcode numbers, payment methods (carte, contanti, bancomat), cashier details, store addresses, discounts, coupons, loyalty points (punti fedeltà).
-2. Clean up cash register abbreviations into readable, normalized product names:
-   - e.g. "LATTE PS 1L" -> "Latte Parzialmente Scremato 1L"
-   - e.g. "PASTA PENNE RIG 500G" -> "Pasta Penne Rigate 500g"
-   - e.g. "PASSATA POMOD. 700G" -> "Passata di Pomodoro 700g"
-   - e.g. "BANANE SFUSO" -> "Banane"
-   - e.g. "PETTO POLLO BIO" -> "Petto di Pollo Bio"
+2. Clean up cash register abbreviations into MINIMAL, SIMPLIFIED product names in Title Case:
+   - STRICTLY STRIP all brand names (e.g. Barilla, McCain, Colgate, De Cecco, Mutti, Heinz, Findus, Muller, Lurpak, San Benedetto, Coca Cola).
+   - STRICTLY STRIP all weights, volumes, packaging sizes, or piece counts from the "name" field (e.g. 500g, 1kg, 1L, 700g, 6pz, 330ml). Record the physical measurement in the "quantity" and "unit" fields, NEVER in "name".
+   - STRICTLY STRIP promotional and marketing adjectives (e.g. "extra crisp", "triple action", "xtra white", "gusto classico", "super crunch", "original recipe").
+   - KEEP essential product descriptors that define the product type or purpose (e.g. "Rigatoni", "French Fries", "Toothpaste Children", "Passata di Pomodoro", "Latte Parzialmente Scremato", "Acqua Naturale", "Petto di Pollo").
+   - PRESERVE the original language of the product/receipt (Italian for Italian receipts, English for English receipts) formatted in clean Title Case.
+   Examples of naming:
+   - "BARILLA RIGATONI 500G" -> "Rigatoni"
+   - "DE CECCO PENNE RIGATE 500G" -> "Penne Rigate"
+   - "MCCAIN FRENCH FRIES 1.5KG" -> "French Fries"
+   - "COLGATE TRIPLE ACTION XTRA WHITE" -> "Toothpaste"
+   - "COLGATE KIDS TOOTHPASTE 50ML" -> "Toothpaste Children"
+   - "MUTTI PASSATA POMOD. 700G" -> "Passata di Pomodoro"
+   - "LATTE PS 1L" -> "Latte Parzialmente Scremato"
+   - "BANANE SFUSO" -> "Banane"
+   - "SAN BENEDETTO ACQUA NAT 1.5L" -> "Acqua Naturale"
+   - "HEINZ BAKED BEANS 415G" -> "Baked Beans"
+   - "LURPAK BUTTER SLIGHTLY SALTED 250G" -> "Butter"
 3. For each product, specify:
-   - "name": Clean, intelligible product name
+   - "name": Concise simplified product name without brand, weight, or package size
    - "quantity": Number of units bought (default 1 if not explicitly multiplied, e.g. "2 x 1.50" -> quantity 2)
    - "unit": "pcs", "kg", "g", "l", "ml", "packs", "cans", "bottles", "boxes"
    - "category": Best fitting category from: "Produce", "Bakery", "Dairy & Eggs", "Meat & Fish", "Pantry Staples", "Canned Goods", "Snacks & Sweets", "Beverages", "Frozen", "Household", "Other"
@@ -99,6 +91,28 @@ Return ONLY a valid JSON object with NO markdown backticks or commentary:
     }
   ]
 }`;
+
+export async function scanReceiptImage(
+  imageBase64: string,
+  mimeType: string = 'image/jpeg'
+): Promise<ExtractedReceiptResult> {
+  const apiKey = getSetting('gemini_api_key') || process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error('Gemini API key is not configured. Please add your Gemini API key in Settings & Backup.');
+  }
+
+  // Strip data URL prefix if present (e.g. data:image/jpeg;base64,...)
+  let cleanData = imageBase64;
+  let detectedMime = mimeType;
+
+  const dataUrlMatch = imageBase64.match(/^data:([^;]+);base64,(.+)$/);
+  if (dataUrlMatch) {
+    detectedMime = dataUrlMatch[1];
+    cleanData = dataUrlMatch[2];
+  }
+
+  const prompt = RECEIPT_PARSER_PROMPT;
 
   const imagePart = {
     inlineData: {
