@@ -90,7 +90,7 @@ export async function simplifyBackupData(options: SimplifyOptions): Promise<Simp
   }
 
   // 2. Resolve Gemini API key
-  let apiKey = options.apiKey || process.env.GEMINI_API_KEY;
+  let apiKey = options.apiKey || process.env.GEMINI_API_KEY || backupData.settings?.gemini_api_key;
   if (!apiKey) {
     try {
       apiKey = getSetting('gemini_api_key') || undefined;
