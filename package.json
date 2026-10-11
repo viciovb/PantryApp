@@ -12,7 +12,8 @@
     "build": "npm run build:server && npm run build:client",
     "start": "node --experimental-sqlite dist/server/index.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "simplify-pantry": "tsx scripts/simplify-pantry.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.0",
