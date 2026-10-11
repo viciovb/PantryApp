@@ -64,14 +64,14 @@ REGOLE PER LE AZIONI:
   - quantity: numero positivo che indica quanto è stato consumato (es. 100).
   - unit: unità di misura (es. 'g', 'kg', 'ml', 'l', 'pcs').
 - "add": l'utente ha acquistato o inserito un nuovo prodotto o scorta (es. "ho comprato 3 mozzarelle in frigo scadenza 25 settembre", "aggiungi 1kg di riso").
-  - item_name: nome del prodotto.
+  - item_name: nome del prodotto semplice e sintetico in Title Case, SENZA marca o grammatura (es. "Mozzarella", "Riso", "Rigatoni", "French Fries", "Dentifricio").
   - quantity: numero positivo (default 1 se non specificato).
   - unit: unità ('pcs', 'g', 'kg', 'ml', 'l', ecc.).
   - location: una tra 'Frigo', 'Freezer', 'Dispensa', 'Cantina'.
   - expiry_date: data in formato ISO 'YYYY-MM-DD' se menzionata, altrimenti null.
 - "update": l'utente vuole spostare o aggiornare un prodotto (es. "sposta il latte in freezer", "cambia la data del parmigiano a dopodomani").
 - "delete": l'utente vuole eliminare esplicitamente un prodotto (es. "cancella il succo di frutta").
-- "shopping": l'utente chiede di inserire un prodotto nella lista della spesa (es. "metti il pane nella lista della spesa").
+- "shopping": l'utente chiede di inserire un prodotto nella lista della spesa (es. "metti il pane nella lista della spesa"). item_name deve essere semplice e sintetico in Title Case, SENZA marca o grammatura.
 - "query": l'utente chiede cosa c'è in dispensa o fa domande (es. "abbiamo uova?", "cosa c'è in frigo?").
   - query_response: risposta chiara, cortese e sintetica alla domanda.
 

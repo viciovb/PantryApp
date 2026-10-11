@@ -77,4 +77,10 @@ describe('AI Image Recognition (POST /api/products/identify-image)', () => {
     expect(res.body.product.suggested_unit).toBe('l');
     expect(res.body.product.expiry_date).toBe('2026-09-12');
   });
+
+  it('includes simplified product name instructions in PRODUCT_IDENTIFIER_PROMPT', async () => {
+    const { PRODUCT_IDENTIFIER_PROMPT } = await import('../../src/server/services/imageRecognizer.js');
+    expect(PRODUCT_IDENTIFIER_PROMPT).toContain('without brand, packaging size, weight');
+    expect(PRODUCT_IDENTIFIER_PROMPT).toContain('Never include brand or weight/size in "name"');
+  });
 });

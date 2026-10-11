@@ -169,4 +169,12 @@ describe('Pantry AI Assistant Service', () => {
       /API key not configured/i
     );
   });
+
+  it('instructs assistant to extract simplified item names without brand or packaging size', async () => {
+    const { buildSystemPrompt } = await import('../../src/server/services/pantryAiAssistant.js');
+    const prompt = buildSystemPrompt();
+
+    expect(prompt).toContain('semplice e sintetico');
+    expect(prompt).toContain('SENZA marca o grammatura');
+  });
 });
