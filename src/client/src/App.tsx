@@ -4,7 +4,7 @@ import { Navbar, TabType } from './components/Navbar.js';
 import { Dashboard } from './components/Dashboard.js';
 import { InventoryView } from './components/InventoryView.js';
 import { ShoppingListView } from './components/ShoppingListView.js';
-import { ItemFormModal } from './components/ItemFormModal.js';
+import { ItemFormModal, findDuplicateItem } from './components/ItemFormModal.js';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal.js';
 import { ReceiptScannerModal } from './components/ReceiptScannerModal.js';
 import { RecipeSuggestions } from './components/RecipeSuggestions.js';
@@ -203,8 +203,31 @@ function MainApp() {
         const updated = await updateItem(editingItem.id, data);
         setItems(prev => prev.map(i => (i.id === editingItem.id ? updated : i)));
       } else {
-        const created = await createItem(data as any);
-        setItems(prev => [created, ...prev]);
+        const trackQuantities = settings.track_quantities !== 'false';
+        const duplicate = trackQuantities ? findDuplicateItem(data.name, data.barcode, items) : null;
+
+        if (duplicate) {
+          const addedQty = typeof data.quantity === 'number' ? data.quantity : (parseFloat(data.quantity as any) || 1);
+          const newQty = Math.round((Math.max(0, duplicate.quantity) + addedQty) * 100) / 100;
+          const payload: Partial<CreateItemInput> = {
+            ...data,
+            quantity: newQty,
+            barcode: data.barcode || duplicate.barcode || undefined,
+            brand: data.brand || duplicate.brand || undefined,
+            category: data.category || duplicate.category || undefined,
+            image_url: data.image_url || duplicate.image_url || undefined,
+            expiry_date: data.expiry_date || duplicate.expiry_date || undefined,
+            notes: data.notes
+              ? (duplicate.notes ? `${duplicate.notes}\n${data.notes}` : data.notes)
+              : duplicate.notes || undefined,
+          };
+          const updated = await updateItem(duplicate.id, payload as any);
+          setItems(prev => prev.map(i => (i.id === duplicate.id ? updated : i)));
+          showToast(`"${duplicate.name}" quantity updated to ${newQty}`);
+        } else {
+          const created = await createItem(data as any);
+          setItems(prev => [created, ...prev]);
+        }
       }
       setIsItemModalOpen(false);
       setEditingItem(null);
@@ -217,8 +240,55 @@ function MainApp() {
   // Batch save items from receipt scanner
   const handleSaveReceiptItems = async (batchItems: CreateItemInput[]) => {
     try {
-      const created = await createItemsBatch(batchItems as any);
-      setItems(prev => [...created, ...prev]);
+      const trackQuantities = settings.track_quantities !== 'false';
+      if (!trackQuantities) {
+        const created = await createItemsBatch(batchItems as any);
+        setItems(prev => [...created, ...prev]);
+        return;
+      }
+
+      let currentPantry = [...items];
+      const toCreate: CreateItemInput[] = [];
+      let updatedCount = 0;
+
+      for (const bItem of batchItems) {
+        const duplicate = findDuplicateItem(bItem.name, bItem.barcode, currentPantry);
+        if (duplicate) {
+          const addedQty = typeof bItem.quantity === 'number' ? bItem.quantity : (parseFloat(bItem.quantity as any) || 1);
+          const newQty = Math.round((Math.max(0, duplicate.quantity) + addedQty) * 100) / 100;
+          const updated = await updateItem(duplicate.id, {
+            quantity: newQty,
+            expiry_date: bItem.expiry_date || duplicate.expiry_date || undefined
+          });
+          currentPantry = currentPantry.map(i => (i.id === duplicate.id ? updated : i));
+          updatedCount++;
+        } else {
+          const pendingIndex = toCreate.findIndex(c => {
+            if (bItem.barcode && c.barcode && bItem.barcode.trim() === c.barcode.trim()) return true;
+            if (bItem.name && c.name && bItem.name.trim().toLowerCase() === c.name.trim().toLowerCase()) return true;
+            return false;
+          });
+          if (pendingIndex !== -1) {
+            const addedQty = typeof bItem.quantity === 'number' ? bItem.quantity : (parseFloat(bItem.quantity as any) || 1);
+            const curQty = typeof toCreate[pendingIndex].quantity === 'number' ? (toCreate[pendingIndex].quantity as number) : (parseFloat(toCreate[pendingIndex].quantity as any) || 1);
+            toCreate[pendingIndex].quantity = Math.round((curQty + addedQty) * 100) / 100;
+          } else {
+            toCreate.push({ ...bItem });
+          }
+        }
+      }
+
+      if (toCreate.length > 0) {
+        const created = await createItemsBatch(toCreate as any);
+        currentPantry = [...created, ...currentPantry];
+      }
+
+      setItems(currentPantry);
+      showToast(
+        updatedCount > 0
+          ? `Saved ${batchItems.length} items (${updatedCount} updated existing stock)`
+          : `Saved ${batchItems.length} items from receipt`
+      );
     } catch (err) {
       console.error('Failed to save receipt items:', err);
       throw err;
