@@ -24,7 +24,8 @@ import {
   KeyRound,
   LogOut,
   Mail,
-  Trash2
+  Trash2,
+  Sliders
 } from 'lucide-react';
 import { AppSettings, User, MfaSetupResponse } from '../types.js';
 import {
@@ -709,6 +710,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       </div>
 
+      {/* Pantry & Inventory Preferences Section */}
+      <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-4 transition-colors">
+        <div className="flex items-center gap-2 pb-4 border-b border-slate-100 dark:border-slate-700">
+          <Sliders className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          <div>
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
+              Pantry & Inventory Preferences
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Customize how products and quantities are managed in your pantry
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between py-2">
+          <div className="max-w-xl pr-4">
+            <label htmlFor="track-quantities-toggle" className="text-sm font-semibold text-slate-800 dark:text-slate-200 block cursor-pointer">
+              Track Product Quantities
+            </label>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+              {trackQuantities
+                ? 'Items track specific numerical amounts and units (e.g. 2 pcs, 500 g). When adding an existing product, its quantity will automatically be increased.'
+                : 'Pantry operates as a simple inventory checklist without quantities. When adding an existing product, the system will alert you that it is already in your pantry.'}
+            </p>
+          </div>
+          <input
+            id="track-quantities-toggle"
+            type="checkbox"
+            checked={trackQuantities}
+            onChange={async (e) => {
+              const newVal = e.target.checked;
+              setTrackQuantities(newVal);
+              if (onSaveSettings) {
+                try {
+                  await onSaveSettings({
+                    ...settings,
+                    track_quantities: newVal ? 'true' : 'false'
+                  });
+                } catch (err) {
+                  console.error('Failed to save track_quantities:', err);
+                }
+              }
+            }}
+            className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 cursor-pointer shrink-0"
+          />
+        </div>
+      </div>
+
       {/* Account, Security & Multi-Factor Authentication (MFA) Section */}
       {user && (
         <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-6 transition-colors">
@@ -1302,25 +1351,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
 
         <div className="space-y-4">
-          {/* Track Product Quantities Toggle */}
-          <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-700/60">
-            <div className="max-w-xl pr-4">
-              <label htmlFor="track-quantities-toggle" className="text-xs font-semibold uppercase text-slate-600 dark:text-slate-300 block cursor-pointer">
-                Track Product Quantities
-              </label>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                When enabled, items track specific amounts and units (e.g., 1 pcs, 300 g). When disabled, the pantry functions as a simple inventory checklist without quantities.
-              </p>
-            </div>
-            <input
-              id="track-quantities-toggle"
-              type="checkbox"
-              checked={trackQuantities}
-              onChange={e => setTrackQuantities(e.target.checked)}
-              className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 cursor-pointer shrink-0"
-            />
-          </div>
-
           {/* Gemini API Key (Admin Only) */}
           {isAdmin && (
             <div className="pt-2">
