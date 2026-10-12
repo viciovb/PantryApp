@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Camera, Upload, AlertCircle, Loader2, Check, Sparkles, Store, Calendar, Plus, Minus, Trash2 } from 'lucide-react';
-import { CreateItemInput, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
+import { CreateItemInput, PantryItem, STANDARD_LOCATIONS, LOCATION_ICONS } from '../types.js';
 import { scanReceiptImage } from '../api.js';
+import { findDuplicateItem } from './ItemFormModal.js';
 
 export interface EditableReceiptItem {
   id: string;
@@ -17,6 +18,7 @@ interface ReceiptScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaveBatch: (items: CreateItemInput[]) => Promise<void> | void;
+  existingItems?: PantryItem[];
 }
 
 const COMMON_UNITS = ['pcs', 'packs', 'cans', 'bottles', 'boxes', 'bags', 'g', 'kg', 'ml', 'l'];
@@ -24,7 +26,8 @@ const COMMON_UNITS = ['pcs', 'packs', 'cans', 'bottles', 'boxes', 'bags', 'g', '
 export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   isOpen,
   onClose,
-  onSaveBatch
+  onSaveBatch,
+  existingItems = []
 }) => {
   const [phase, setPhase] = useState<'capture' | 'analyzing' | 'review'>('capture');
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
@@ -447,6 +450,11 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                             className="flex-1 font-semibold text-sm bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 px-1 py-0.5 rounded text-slate-900 dark:text-slate-100 outline-none"
                             placeholder="Product name"
                           />
+                          {findDuplicateItem(item.name, null, existingItems) && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                              Already in pantry
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => removeItem(item.id)}

@@ -527,6 +527,7 @@ function MainApp() {
           setIsReceiptScannerOpen(true);
         }}
         trackQuantities={settings.track_quantities !== 'false'}
+        existingItems={items}
       />
 
       {/* Barcode Scanner Modal */}
@@ -542,6 +543,7 @@ function MainApp() {
         isOpen={isReceiptScannerOpen}
         onClose={() => setIsReceiptScannerOpen(false)}
         onSaveBatch={handleSaveReceiptItems}
+        existingItems={items}
       />
 
       {/* Delete Confirmation Modal */}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Scan, Calendar, AlertCircle, Sparkles, RefreshCw, Check, Camera, Loader2, Receipt } from 'lucide-react';
+import { X, Scan, Calendar, AlertCircle, AlertTriangle, Sparkles, RefreshCw, Check, Camera, Loader2, Receipt } from 'lucide-react';
 import { PantryItem, CreateItemInput } from '../types.js';
 import { lookupBarcode, identifyProductFromImage } from '../api.js';
 import { CameraCaptureModal } from './CameraCaptureModal.js';
@@ -12,6 +12,29 @@ interface ItemFormModalProps {
   onOpenScanner?: () => void;
   onOpenReceiptScanner?: () => void;
   trackQuantities?: boolean;
+  existingItems?: PantryItem[];
+}
+
+export function findDuplicateItem(
+  name: string,
+  barcode: string | null | undefined,
+  existingItems?: PantryItem[],
+  currentItemId?: number | null
+): PantryItem | null {
+  if (!existingItems || existingItems.length === 0) return null;
+  const cleanName = (name || '').trim().toLowerCase();
+  const cleanBarcode = (barcode || '').trim();
+
+  return existingItems.find(i => {
+    if (currentItemId && i.id === currentItemId) return false;
+    if (cleanBarcode && i.barcode && i.barcode.trim() === cleanBarcode) {
+      return true;
+    }
+    if (cleanName && i.name.trim().toLowerCase() === cleanName) {
+      return true;
+    }
+    return false;
+  }) || null;
 }
 
 function inferLocationFromCategory(cat: string): string {
@@ -52,11 +75,16 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   onSave,
   onOpenScanner,
   onOpenReceiptScanner,
-  trackQuantities = true
+  trackQuantities = true,
+  existingItems = []
 }) => {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [name, setName] = useState('');
   const [barcode, setBarcode] = useState('');
+
+  const duplicateWarning = (!item && !trackQuantities)
+    ? findDuplicateItem(name, barcode, existingItems, null)
+    : null;
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState('Pantry');
   const [location, setLocation] = useState('Dispensa');
@@ -394,6 +422,14 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 placeholder="e.g. Semi-Skimmed Milk"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-900"
               />
+              {duplicateWarning && (
+                <div className="mt-2 p-2.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>
+                    <strong>"{duplicateWarning.name}"</strong> is already in your pantry.
+                  </span>
+                </div>
+              )}
             </div>
             <div>
               <label htmlFor="product-brand" className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">
