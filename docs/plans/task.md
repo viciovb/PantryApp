@@ -45,4 +45,4 @@
 | Task 43: Clear Purchased At Notes and Preserve Notes Field | Done | Filter out Purchased at notes from card, clear from edit modal while preserving notes field, auto-migrate db, 56/56 test suites passing |
 | Task 44: Shopping List Small Screen Optimization & Simplification | Done | Removed quantity controls and restock button, full product name display without truncation, kept only checkbox and delete button, 56/56 test suites passing |
 | Task 45: Product Name Simplification & Receipt Parsing | Done | Gemini prompt strips brands/sizes in receipt/image/voice, backup & simplify CLI script created, 57/57 test suites passing |
-| Task 46: Quantity Toggle Prominence & Smart Duplicate Detection | In Progress | Brainstorming requirements and design |
+| Task 46: Quantity Toggle Prominence & Smart Duplicate Detection | Done | Prominent quantity toggle in Settings, inline duplicate warning when quantities off, automatic stock increment on duplicate when quantities on |
