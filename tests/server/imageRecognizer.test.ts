@@ -70,8 +70,8 @@ describe('AI Image Recognition (POST /api/products/identify-image)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.product.name).toBe('Tesco British Whole Milk');
-    expect(res.body.product.brand).toBe('Tesco');
+    expect(res.body.product.name).toBe('Whole Milk');
+    expect(res.body.product.brand).toBeNull();
     expect(res.body.product.category).toBe('Dairy & Eggs');
     expect(res.body.product.suggested_quantity).toBe(2.27);
     expect(res.body.product.suggested_unit).toBe('l');

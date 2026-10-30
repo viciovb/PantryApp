@@ -1,5 +1,6 @@
 import { getSetting } from '../db/settings.js';
 import { generateContentWithFallback } from './geminiClient.js';
+import { sanitizeProductName } from './receiptScanner.js';
 
 export interface IdentifiedProduct {
   name: string;
@@ -67,9 +68,12 @@ export async function identifyProductImage(
 
   try {
     const parsed = JSON.parse(cleaned);
+    const cleanedName = typeof parsed.name === 'string' && parsed.name.trim()
+      ? sanitizeProductName(parsed.name)
+      : 'Unlabeled Item';
     return {
-      name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Unlabeled Item',
-      brand: typeof parsed.brand === 'string' && parsed.brand.trim() ? parsed.brand.trim() : null,
+      name: cleanedName || 'Unlabeled Item',
+      brand: null,
       category: typeof parsed.category === 'string' && parsed.category.trim() ? parsed.category.trim() : 'Pantry Staples',
       suggested_quantity: typeof parsed.suggested_quantity === 'number' && parsed.suggested_quantity > 0 ? parsed.suggested_quantity : 1,
       suggested_unit: typeof parsed.suggested_unit === 'string' && parsed.suggested_unit.trim() ? parsed.suggested_unit.trim() : 'pcs',

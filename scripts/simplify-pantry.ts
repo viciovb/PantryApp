@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateContentWithFallback } from '../src/server/services/geminiClient.js';
+import { sanitizeProductName } from '../src/server/services/receiptScanner.js';
 import { getSetting } from '../src/server/db/settings.js';
 import { BackupData } from '../src/server/routes/backup.js';
 
@@ -138,22 +139,43 @@ export async function simplifyBackupData(options: SimplifyOptions): Promise<Simp
     }
   }
 
-  // 4. Apply simplified names and record transformations
+  // 4. Apply simplified names, strip brands, and deduplicate items
   const transformations: Transformation[] = [];
+  const deduplicatedMap = new Map<string, any>();
 
   for (let i = 0; i < backupData.items.length; i++) {
     const item = backupData.items[i];
     const itemId = item.id !== undefined ? item.id : i;
     const oldName = item.name;
-    const newName = nameMap.get(itemId) || oldName;
+    const rawNewName = nameMap.get(itemId) || oldName;
+    const newName = sanitizeProductName(rawNewName) || rawNewName;
 
     item.name = newName;
+    item.brand = null;
     transformations.push({
       id: itemId,
       oldName,
       newName
     });
+
+    const key = newName.trim().toLowerCase();
+    const existing = deduplicatedMap.get(key);
+    if (existing) {
+      const trackQuantities = backupData.settings?.track_quantities !== 'false';
+      const existingQty = typeof existing.quantity === 'number' ? existing.quantity : 1;
+      const itemQty = typeof item.quantity === 'number' ? item.quantity : 1;
+      existing.quantity = trackQuantities
+        ? Math.round((Math.max(0, existingQty) + Math.max(0, itemQty)) * 100) / 100
+        : Math.max(existingQty, itemQty);
+      if (!existing.expiry_date && item.expiry_date) existing.expiry_date = item.expiry_date;
+      if (!existing.barcode && item.barcode) existing.barcode = item.barcode;
+      if (item.location && item.location !== 'Dispensa') existing.location = item.location;
+    } else {
+      deduplicatedMap.set(key, item);
+    }
   }
+
+  backupData.items = Array.from(deduplicatedMap.values());
 
   // 5. Save simplified backup file
   const simplifiedFilePath = path.join(effectiveOutputDir, `${baseName}-simplified-${timestamp}.json`);

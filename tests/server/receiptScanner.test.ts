@@ -86,11 +86,18 @@ describe('scanReceiptImage service', () => {
 
   it('includes strict simplification rules in the prompt to Gemini', async () => {
     setSetting('gemini_api_key', 'mock-key-123');
-    const { RECEIPT_PARSER_PROMPT } = await import('../../src/server/services/receiptScanner.js');
+    const { RECEIPT_PARSER_PROMPT, sanitizeProductName } = await import('../../src/server/services/receiptScanner.js');
 
     expect(RECEIPT_PARSER_PROMPT).toContain('STRIP all brand names');
     expect(RECEIPT_PARSER_PROMPT).toContain('STRIP all weights, volumes, packaging sizes');
     expect(RECEIPT_PARSER_PROMPT).toContain('Rigatoni');
     expect(RECEIPT_PARSER_PROMPT).toContain('French Fries');
+    expect(RECEIPT_PARSER_PROMPT).toContain('screenshot');
+
+    expect(sanitizeProductName("Morrisons The Greengrocer's On Market Street Strawberries 400g")).toBe('Strawberries');
+    expect(sanitizeProductName('Morrisons Savers Green Beans 220g')).toBe('Green Beans');
+    expect(sanitizeProductName('Andrex Complete Clean Toilet Tissue')).toBe('Toilet Tissue');
+    expect(sanitizeProductName('Philadelphia Original Soft Cream Cheese')).toBe('Cream Cheese');
+    expect(sanitizeProductName('Barilla Pasta Linguine 500g')).toBe('Linguine');
   });
 });

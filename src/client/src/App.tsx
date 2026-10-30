@@ -241,11 +241,6 @@ function MainApp() {
   const handleSaveReceiptItems = async (batchItems: CreateItemInput[]) => {
     try {
       const trackQuantities = settings.track_quantities !== 'false';
-      if (!trackQuantities) {
-        const created = await createItemsBatch(batchItems as any);
-        setItems(prev => [...created, ...prev]);
-        return;
-      }
 
       let currentPantry = [...items];
       const toCreate: CreateItemInput[] = [];
@@ -255,7 +250,9 @@ function MainApp() {
         const duplicate = findDuplicateItem(bItem.name, bItem.barcode, currentPantry);
         if (duplicate) {
           const addedQty = typeof bItem.quantity === 'number' ? bItem.quantity : (parseFloat(bItem.quantity as any) || 1);
-          const newQty = Math.round((Math.max(0, duplicate.quantity) + addedQty) * 100) / 100;
+          const newQty = trackQuantities
+            ? Math.round((Math.max(0, duplicate.quantity) + addedQty) * 100) / 100
+            : 1;
           const updated = await updateItem(duplicate.id, {
             quantity: newQty,
             expiry_date: bItem.expiry_date || duplicate.expiry_date || undefined
@@ -269,11 +266,18 @@ function MainApp() {
             return false;
           });
           if (pendingIndex !== -1) {
-            const addedQty = typeof bItem.quantity === 'number' ? bItem.quantity : (parseFloat(bItem.quantity as any) || 1);
-            const curQty = typeof toCreate[pendingIndex].quantity === 'number' ? (toCreate[pendingIndex].quantity as number) : (parseFloat(toCreate[pendingIndex].quantity as any) || 1);
-            toCreate[pendingIndex].quantity = Math.round((curQty + addedQty) * 100) / 100;
+            if (trackQuantities) {
+              const addedQty = typeof bItem.quantity === 'number' ? bItem.quantity : (parseFloat(bItem.quantity as any) || 1);
+              const curQty = typeof toCreate[pendingIndex].quantity === 'number' ? (toCreate[pendingIndex].quantity as number) : (parseFloat(toCreate[pendingIndex].quantity as any) || 1);
+              toCreate[pendingIndex].quantity = Math.round((curQty + addedQty) * 100) / 100;
+            } else {
+              toCreate[pendingIndex].quantity = 1;
+            }
           } else {
-            toCreate.push({ ...bItem });
+            toCreate.push({
+              ...bItem,
+              quantity: trackQuantities ? bItem.quantity : 1
+            });
           }
         }
       }
